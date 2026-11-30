@@ -4,36 +4,69 @@ import { ortLink, TintenEbene, useDaten } from '@rl/oberflaeche'
 import { Inhalt } from './Inhalt'
 import { rueckmeldung, schriftBild, type Rueckmeldung } from './ki'
 
-/** Was auf der Schreibfläche steht: Handschrift (über `huelle`) und Getipptes */
+/** Was auf der Schreibfläche steht: Handschrift (über `huelle`, `striche` zählt sie) und Getipptes */
 export interface Abruf {
   huelle: React.RefObject<HTMLDivElement | null>
   text: string
   setText: (t: string) => void
+  striche: number
+  setStriche: (n: number) => void
 }
 
 export function useAbruf(): Abruf {
   const huelle = useRef<HTMLDivElement>(null)
   const [text, setText] = useState('')
-  return { huelle, text, setText }
+  const [striche, setStriche] = useState(0)
+  return { huelle, text, setText, striche, setStriche }
 }
+
+/** Hat man etwas geschrieben oder getippt? Nur dann steht die eigene Antwort neben der Lösung. */
+export const hatAntwort = (a: Abruf) => a.striche > 0 || a.text.trim().length > 0
 
 /**
  * Schreibfläche zum Abrufen: Stift (wird nicht gespeichert, es zählt das Abrufen selbst) oder getippt.
  * Radieren geht auch ohne Stiftrückseite. `format` ist Höhe/Breite, für Rechenwege höher.
+ * `fest` (nach dem Aufdecken): die Fläche bleibt stehen, damit die Handschrift nicht verloren geht, nimmt aber keine
+ * Eingabe mehr an; gezeigt wird nur, was man geschrieben oder getippt hat (Nils 2026-11-30: zum Vergleich mit der Lösung).
  */
-export function Abrufflaeche({ abruf, hinweis, format = 0.32 }: { abruf: Abruf; hinweis?: string; format?: number }) {
+export function Abrufflaeche({ abruf, hinweis, format = 0.32, fest }: { abruf: Abruf; hinweis?: string; format?: number; fest?: boolean }) {
   const [radieren, setRadieren] = useState(false)
   const [tippen, setTippen] = useState(false)
   const [leer, setLeer] = useState(0)
   const [farbe] = useState<Farbe>('alltag')
+  const { huelle, setStriche } = abruf
+  // Striche zählen, auch nach Radieren und Leeren; die Tintenebene speichert flüchtige Striche nirgends
+  useEffect(() => {
+    const el = huelle.current
+    if (!el) return
+    const zaehle = () => setStriche(el.querySelectorAll('path').length)
+    zaehle()
+    const beob = new MutationObserver(zaehle)
+    beob.observe(el, { childList: true, subtree: true })
+    return () => beob.disconnect()
+  }, [huelle, setStriche])
+  const getippt = abruf.text.trim()
   return (
-    <div className="schreibflaeche-huelle">
-      {hinweis && <span className="klein-leise">{hinweis}</span>}
-      {/* die Handschrift bleibt beim Tippen erhalten, sie wird nur versteckt */}
-      <div ref={abruf.huelle} className="schreibflaeche pdf-seite zeichnen" style={{ aspectRatio: `1 / ${format}`, display: tippen ? 'none' : undefined }}>
+    <div className={`schreibflaeche-huelle${fest ? ' fest' : ''}`}>
+      {hinweis && !fest && <span className="klein-leise">{hinweis}</span>}
+      {/* die Handschrift bleibt beim Tippen und nach dem Aufdecken erhalten, sie wird nur versteckt */}
+      <div
+        ref={abruf.huelle}
+        className="schreibflaeche pdf-seite zeichnen"
+        inert={fest}
+        aria-label={fest ? 'Deine Handschrift' : undefined}
+        role={fest ? 'img' : undefined}
+        style={{ aspectRatio: `1 / ${format}`, display: (fest ? !abruf.striche : tippen) ? 'none' : undefined }}
+      >
         <TintenEbene key={leer} pfad="" format={format} werkzeug={radieren ? 'radierer' : 'stift'} farbe={farbe} fluechtig />
       </div>
-      {tippen && <textarea className="abruf-text" rows={Math.max(3, Math.round(format * 12))} value={abruf.text} onChange={(e) => abruf.setText(e.target.value)} placeholder="Deine Antwort" autoFocus />}
+      {fest && getippt && (
+        <div className="abruf-text fest">
+          <Inhalt text={getippt} />
+        </div>
+      )}
+      {fest ? null : tippen && <textarea className="abruf-text" rows={Math.max(3, Math.round(format * 12))} value={abruf.text} onChange={(e) => abruf.setText(e.target.value)} placeholder="Deine Antwort" autoFocus />}
+      {!fest && (
       <div className="schreib-werkzeug" role="toolbar" aria-label="Schreibfläche">
         {!tippen && (
           <>
@@ -56,6 +89,43 @@ export function Abrufflaeche({ abruf, hinweis, format = 0.32 }: { abruf: Abruf; 
           {tippen ? 'Schreiben' : 'Tippen'}
         </button>
       </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Schreibfläche und Lösung als eine Einheit. Vor dem Aufdecken nur die Fläche; danach „Deine Antwort“ neben der
+ * Lösung (am PC nebeneinander, am Handy untereinander, die eigene zuerst). Ohne eigene Antwort nur die Lösung.
+ * Die Fläche bleibt dabei dieselbe, sonst wäre die Handschrift weg.
+ */
+export function AbrufMitLoesung({
+  abruf,
+  offen,
+  loesung,
+  hinweis,
+  format
+}: {
+  abruf: Abruf
+  offen: boolean
+  /** null: Lösung gerade nicht zeigen (z. B. beim Bearbeiten der Karte) */
+  loesung: React.ReactNode
+  hinweis?: string
+  format?: number
+}) {
+  const zwei = offen && hatAntwort(abruf)
+  return (
+    <div className={`vergleich${zwei ? ' zwei' : ''}`}>
+      <section className="vergleich-eigen" aria-label={zwei ? 'Deine Antwort' : undefined} hidden={offen && !zwei}>
+        {zwei && <span className="rueckmeldung-titel">Deine Antwort</span>}
+        <Abrufflaeche abruf={abruf} hinweis={hinweis} format={format} fest={offen} />
+      </section>
+      {offen && loesung !== null && (
+        <section className="antwort" aria-label="Lösung">
+          {zwei && <span className="rueckmeldung-titel">Lösung</span>}
+          {loesung}
+        </section>
+      )}
     </div>
   )
 }

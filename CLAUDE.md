@@ -32,6 +32,7 @@ Bauplan von Nils freigegeben („Go“ 2026-11-13), nacheinander:
 
 ## Seit dem Bauplan fertig (alle 2026-11-13)
 
+- Eigene Antwort neben der Lösung (v0.36.0, 2026-11-30, Nils): Lernkarten, Kapitelfragen, Vorfragen; `AbrufMitLoesung` in `Abruf.tsx` lässt die Schreibfläche beim Aufdecken eingehängt (sonst ist die flüchtige Handschrift weg) und friert sie ein, PC ab 900 px nebeneinander, Handy untereinander, ohne Antwort nur die Lösung. Rechenaufgaben wie bisher. Test `app/test/antwortVergleich.test.ts`.
 - Werkzeugleiste oben (v0.33.0, 2026-11-17, Nils' Vorbild Glaspille): am PC Standard oben, wählbar links/rechts in Einstellungen › Schreiben (je Gerät), Rand läuft geschwungen an den Rand, aktives Werkzeug dunkel mit Namen und orangem Ring. Die Seite der Leiste hängt nicht mehr an der Schreibhand. Handy unverändert.
 - Zugang übers Netz für iPhone/iPad (v0.30.0, 2026-11-15, Nils' Plan „iOS über Surface-Server“ mit drei Empfehlungen): Server in der Desktop-App statt eigenem Dienst, Tester per Tailscale-Sharing nur dieses Rechners (ACL `autogroup:shared` nur 443, `docs/netz.md`), KI über Weiterleitung. Ein Konto mit mehreren Geräten (iPhone und iPad) arbeitet im selben Ordner (Nils). Kein Datenvertrag betroffen. Offen: Test auf echtem iPhone durch Nils' Tester.
 
