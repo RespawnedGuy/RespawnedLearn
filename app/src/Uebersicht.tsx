@@ -16,7 +16,8 @@ import {
   type Lernziel,
   type ModulStand
 } from '@rl/kern'
-import { ortLink, useDaten } from '@rl/oberflaeche'
+import { Symbol, ortLink, useDaten } from '@rl/oberflaeche'
+import { oeffnePin, pinsIn } from './pinsDaten'
 import { faellige } from './wissen'
 import { einordnen } from './modulkarten'
 import { rechneModulPlan, seitenText, tagKurz, useSeitenzahlen } from './lernplanDaten'
@@ -87,6 +88,7 @@ export function Uebersicht() {
   return (
     <div className="seite uebersicht">
       <h1 className="nur-vorleser">Übersicht</h1>
+      <PinChips />
       <section aria-labelledby="dran-titel">
         <h2 id="dran-titel" className="lern-gruppe-titel">
           Jetzt dran
@@ -183,5 +185,27 @@ function ModulKarte({ x }: { x: Zeile }) {
         {extras.length > 0 && <span className="klein-leise">{extras.join(' · ')}</span>}
       </a>
     </li>
+  )
+}
+
+/** Angepinnte Seiten (Lernen 1.15) ganz oben: am Handy mit einem Tipp zur Formel, wie im Tafelwerk */
+function PinChips() {
+  const { bestand } = useDaten()
+  const pins = pinsIn(bestand).filter((p) => bestand.dokumente.has(p.quelle))
+  if (!pins.length) return null
+  return (
+    <section aria-labelledby="pins-titel" className="pin-chips-teil">
+      <h2 id="pins-titel" className="lern-gruppe-titel">
+        Angepinnt
+      </h2>
+      <div className="pin-chips">
+        {pins.map((p) => (
+          <button key={p.id} type="button" className="knopf klein pin-chip" onClick={() => oeffnePin(p)} title={`${bestand.dokumente.get(p.quelle)?.titel ?? ''} · S. ${p.seite}`}>
+            <Symbol name="pin" groesse={16} />
+            <span>{p.name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

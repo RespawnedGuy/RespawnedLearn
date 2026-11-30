@@ -104,6 +104,14 @@ Bausteine, die der Nutzer nicht im Tafelwerk haben will, schreibt jedes Gerät i
 ```
 Kopiert man einen eingefügten Ausschnitt weiter (in jedem Notizbuch), zeigt die Kopie auf das Original der ✦-Marke, nicht auf die Buchseite, auf der der Ausschnitt lag.
 
+**Angepinnte Seiten** (ab Lernen 1.15): Lesezeichen auf vielgenutzte Seiten, z. B. Formeln, Übungsaufgaben oder Lösungen. Eine Datei für alle Geräte, `lernen/angepinnt.json`; die Reihenfolge der Liste ist die Reihenfolge im Menü.
+```json
+{"pins": [{"id": "01JDX4M8Q2…", "quelle": "01JSKRIPT…", "seite": 12, "name": "Formeln Kap. 3", "am": "2026-11-30T10:40:00+01:00"}]}
+```
+- `id`: ULID des Pins. `quelle`: ID eines Skripts (Anhang) oder eines Notizbuchs. `seite`: PDF-Seite bzw. Buchseite, ab 1. `name`: frei, vorbelegt mit Titel und Seite. `am`: Zeitpunkt des Anpinnens.
+- Dieselbe Seite steht höchstens einmal in der Liste. Lösen nimmt den Eintrag heraus; die Seite selbst bleibt unberührt. Fehlt die Quelle, bleibt der Eintrag stehen, bis der Nutzer ihn löst.
+- Einträge ohne gültige `id`, `quelle` oder `seite` übergeht die App beim Lesen und schreibt sie beim nächsten Speichern nicht mit; unbekannte Felder eines Eintrags bleiben erhalten. Ältere Apps übergehen die Datei.
+
 **Anordnung im Übungsplatz**: Welche Ansichten neben einem Skript stehen (am PC nebeneinander, am Handy eine mit Umschalter), steht pro PDF in `lernen/blaetter/<anhang-id>/anordnung.json` und gilt für alle Geräte. Die Reihenfolge der Liste ist die Reihenfolge auf dem Schirm, `breite` der Anteil an der Breite relativ zu den anderen offenen Ansichten.
 ```json
 {"schema": 2,

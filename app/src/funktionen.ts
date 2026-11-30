@@ -7,7 +7,7 @@ export interface LeistenFunktion {
   titel: string
   symbol: string
   /** Wohin die Funktion führt (Adresse) oder was sie tut */
-  ziel: string | (() => void)
+  ziel: string | ((knopf?: HTMLElement) => void)
   aktiv?: boolean
   hinweis?: string
 }
@@ -31,4 +31,16 @@ export function mitschriftFunktionen(plus: PlusZiel | null): LeistenFunktion[] {
     { id: 'kamera', titel: 'Kamera', symbol: 'kamera', ziel: () => plus.kamera() },
     { id: 'foto', titel: 'Foto', symbol: 'foto', ziel: () => plus.foto() }
   ]
+}
+
+/** Ansichten mit Werkzeugleiste (Skript, Notizbuch, Tafelwerk): dort steht „Angepinnt“ in der Leiste, der Kopf braucht keine Pinnnadel */
+export function hatWerkzeugleiste(ort: string[]): boolean {
+  if (ort[0] === 'sammeln') return !!ort[1] && ort[1] !== 'modul' && ort[1] !== 'mitschrift'
+  return ort[0] === 'nutzen' && ort[1] === 'tafelwerk'
+}
+
+/** „Angepinnt“ (Lernen 1.15) hinten an die Funktionsleiste am Handy, wenn sie Funktionen hat (Lernen, Mitschrift) */
+export function mitPins(funktionen: LeistenFunktion[], tun: (knopf?: HTMLElement) => void): LeistenFunktion[] {
+  if (!funktionen.length) return funktionen
+  return [...funktionen, { id: 'angepinnt', titel: 'Angepinnt', symbol: 'pin', ziel: tun, hinweis: 'Angepinnte Seiten öffnen' }]
 }

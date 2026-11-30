@@ -350,4 +350,15 @@ await schreibe(
   }) + '\n'
 )
 
+// Angepinnte Seiten (Vertrag Lernen 1.15): eine Skriptseite und eine Seite eines Tafelwerk-Tabs
+await schreibe(
+  'lernen/angepinnt.json',
+  JSON.stringify({
+    pins: [
+      { id: '01JBEXSPE0000P1N0000000001', quelle: '01JBEISPIEL0000000SKRIPET1', seite: 2, name: 'Formeln Kapitel 1', am: `${vor(2)}T09:00:00.000Z` },
+      { id: '01JBEXSPE0000P1N0000000002', quelle: '01JBEXSPE0000TAFE000000001', seite: 1, name: 'Tafelwerk Elektrotechnik', am: `${vor(1)}T09:00:00.000Z` }
+    ]
+  }, null, 2) + '\n'
+)
+
 console.log(`Beispieldaten in ${ziel}`)

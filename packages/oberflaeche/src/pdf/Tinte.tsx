@@ -63,7 +63,8 @@ export function TintenEbene({
   onAnheben,
   onLoeschen,
   onHaltZiel,
-  onLeerTippen
+  onLeerTippen,
+  nurLesen
 }: {
   /** SVG-Datei dieser Seite im Datenordner */
   pfad: string
@@ -94,6 +95,8 @@ export function TintenEbene({
   onHaltZiel?: (t: Treffer | null) => void
   /** Markieren: auf eine leere Stelle getippt (`punkt` in Pixeln der Seite, `anteil` in Anteilen), z. B. zum Einfügen */
   onLeerTippen?: (punkt: { x: number; y: number }, anteil: { x: number; y: number }) => void
+  /** Beim Lesen schreibt auch der Stylus nicht: die Ebene bleibt durchlässig (Fenster einer angepinnten Seite) */
+  nurLesen?: boolean
 }) {
   const { speicher, version } = useDaten()
   const hoehe = SEITE_BREITE * format
@@ -223,7 +226,7 @@ export function TintenEbene({
 
   const runter = (e: React.PointerEvent<SVGSVGElement>) => {
     // Beim Lesen schreibt nur der Stylus; der Finger scrollt (unten), die Maus tut nichts
-    if (werkzeug === 'lesen' && (!hatStift() || e.pointerType === 'mouse')) return
+    if (werkzeug === 'lesen' && (!hatStift() || nurLesen || e.pointerType === 'mouse')) return
     if (e.pointerType === 'touch' && istHandballen(e.pointerId)) {
       e.preventDefault()
       return
@@ -404,7 +407,7 @@ export function TintenEbene({
     if (m !== 'radieren') radiert.current = new Set()
   }
 
-  const stylusLiest = werkzeug === 'lesen' && hatStift()
+  const stylusLiest = werkzeug === 'lesen' && hatStift() && !nurLesen
   return (
     <>
     <svg

@@ -1,5 +1,5 @@
 // Ein Notizbuch für sich, ohne Skript daneben (z. B. „Buch ohne PDF“ für ein Buch auf Papier, Vertrag Lernen 1.3)
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { liesMarken, linkZiel, pfade, SEITE_BREITE, type Farbe } from '@rl/kern'
 import { Werkzeugleiste, useDaten, type Werkzeug } from '@rl/oberflaeche'
 import { AnsichtKopf } from './Blaetter'
@@ -8,6 +8,8 @@ import { NameFeld } from './NameFeld'
 import { useAblage } from './ablage'
 import { fuegeEinPerKnopf } from './kopieren'
 import { useLernzeit } from './lernzeitMessen'
+import { meldeOffeneSeite, umschaltePinListe } from './pinsDaten'
+import { useSichtbareBuchseite } from './sichtbareBuchseite'
 
 export function BuchAlleinSeite({ id, seite = 0, marke }: { id: string; seite?: number; marke?: string }) {
   const { speicher, bestand } = useDaten()
@@ -23,6 +25,14 @@ export function BuchAlleinSeite({ id, seite = 0, marke }: { id: string; seite?: 
   const buch = bestand.dokumente.get(id)
   const modul = linkZiel(buch?.felder.modul)
   useLernzeit(modul ? { ziel: modul, art: 'sammeln' } : null)
+  // „Diese Seite anpinnen“ (Lernen 1.15) nimmt die Buchseite, die oben im Blick ist
+  const seiten = useRef<HTMLDivElement>(null)
+  const sichtbar = useSichtbareBuchseite(seiten)
+  const titel = buch?.titel ?? 'Notizbuch'
+  useEffect(() => {
+    meldeOffeneSeite(sichtbar ? { quelle: id, seite: sichtbar, titel } : null)
+  }, [id, sichtbar, titel])
+  useEffect(() => () => meldeOffeneSeite(null), [])
   return (
     <div>
       <div className="plan-leiste">
@@ -42,10 +52,11 @@ export function BuchAlleinSeite({ id, seite = 0, marke }: { id: string; seite?: 
           onFarbe={setFarbe}
           onBilder={(d) => void fotosInsBuch(speicher, id, d)}
           onEinfuegen={kopie ? () => void fuegeEinPerKnopf(speicher, [id], kopie) : undefined}
+          onPins={umschaltePinListe}
         />
         <span className="plan-luecke" />
       </div>
-      <div className="buch-allein">
+      <div className="buch-allein" ref={seiten}>
         <AnsichtKopf
           ansicht={{ art: 'buch', id, breite: 1 }}
           lineatur={lineaturVon(buch)}

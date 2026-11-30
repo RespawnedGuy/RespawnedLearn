@@ -16,6 +16,8 @@ export interface PdfAnsichtProps {
   farbe: Farbe
   /** nur diese Seite zeigen (Übungsplatz), sonst alle untereinander */
   nurSeite?: number
+  /** Beim Lesen schreibt auch der Stylus nicht (Fenster einer angepinnten Seite, Lernen 1.15) */
+  nurLesen?: boolean
   /** Breite relativ zum Platz (1 = ganze Breite) */
   zoom?: number
   /** höchstens so hoch (px), damit die Seite ganz sichtbar ist (Vollbild) */
@@ -286,6 +288,7 @@ function Seite(p: PdfAnsichtProps & { doc: PdfDokument; nr: number; format: numb
         format={p.format}
         werkzeug={p.werkzeug}
         farbe={p.farbe}
+        nurLesen={p.nurLesen}
         onRechteck={(b, pt) => p.onRechteck?.(p.nr, b, pt)}
         treffer={p.treffen ? (pt, w) => p.treffen!.treffer(p.nr, pt, w) : undefined}
         onTippen={p.treffen ? (t, pt) => p.treffen!.onTippen(p.nr, t, pt) : undefined}

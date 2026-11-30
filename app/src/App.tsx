@@ -8,7 +8,7 @@ import { Tafelwerk } from './Tafelwerk'
 import { Konflikte } from './Konflikte'
 import { Einstellungen } from './Einstellungen'
 import { linkZiel, lernziele, modulVon } from '@rl/kern'
-import { lernFunktionen, mitschriftFunktionen, type LeistenFunktion } from './funktionen'
+import { hatWerkzeugleiste, lernFunktionen, mitPins, mitschriftFunktionen, type LeistenFunktion } from './funktionen'
 import { usePlus } from './plus'
 import { faellige } from './wissen'
 import { useEffect } from 'react'
@@ -16,6 +16,9 @@ import { verbindeOrdner } from './kianbieter/zugang'
 import { AppHinweise } from './Aktualisierung'
 import { useNeuererVertrag } from './vertragsmarke'
 import { PomodoroChip } from './Pomodoro'
+import { AngepinntListe } from './Angepinnt'
+import { PinFensterOrt } from './PinFenster'
+import { umschaltePinListe } from './pinsDaten'
 
 /** Lern-App: drei Bereiche. Sie kennt keine Projekte. */
 export function App() {
@@ -47,7 +50,9 @@ export function App() {
     { titel: 'Nutzen', ziel: ortLink('nutzen'), aktiv: bereich === 'nutzen' }
   ]
   // Funktionsleiste unten (nur Handy): Skript und Buch bringen ihre Werkzeuge selbst mit, hier Lernen und Mitschrift
-  const leiste: LeistenFunktion[] = bereich === 'lernen' ? lernFunktionen(ort) : mitschriftFunktionen(plus)
+  const leiste: LeistenFunktion[] = mitPins(bereich === 'lernen' ? lernFunktionen(ort) : mitschriftFunktionen(plus), umschaltePinListe)
+  // „Angepinnt“ (Lernen 1.15): wo keine Werkzeugleiste steht, als Pinnnadel im Kopf; am Handy mit Funktionsleiste dort statt im Kopf
+  const pinImKopf = !hatWerkzeugleiste(ort) && bereich !== 'einstellungen' && bereich !== 'konflikte'
   const konflikte = speicher.konflikte().length + speicher.syncProbleme().length + (speicher.hinweis ? 1 : 0)
 
   // Eine Ebene höher, falls es keinen Verlauf gibt; die Startseite unter Sammeln ist ganz oben
@@ -75,6 +80,11 @@ export function App() {
           <>
           {/* Pomodoro (Nils 14.11.): beim Sammeln und Lernen, läuft er, auch in den anderen Bereichen */}
           <PomodoroChip zeigen={bereich === 'sammeln' || bereich === 'lernen'} />
+          {pinImKopf && (
+            <button type="button" className={`kopf-zahnrad kopf-pins${leiste.length ? ' nur-breit' : ''}`} data-pins-knopf onClick={(e) => umschaltePinListe(e.currentTarget)} aria-label="Angepinnte Seiten" title="Angepinnte Seiten">
+              <Symbol name="pin" groesse={20} />
+            </button>
+          )}
           <a
             className={`kopf-zahnrad${bereich === 'einstellungen' ? ' aktiv' : ''}`}
             href={ortLink('einstellungen')}
@@ -102,6 +112,8 @@ export function App() {
           funktionen={leiste.map((f) => ({ ...f, tun: typeof f.ziel === 'function' ? f.ziel : () => geheZu(...(f.ziel as string).replace(/^#\//, '').split('/')) }))}
         />
       )}
+      <PinFensterOrt />
+      <AngepinntListe />
       <Meldungen />
     </>
   )

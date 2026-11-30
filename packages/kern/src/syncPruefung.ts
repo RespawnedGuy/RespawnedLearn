@@ -2,6 +2,7 @@
 // ohne Menschen auflösen, weil dabei nichts verloren gehen kann? Rein, ohne Oberfläche und ohne Ordner.
 
 import { VERTRAG_PFAD, liesVertrag, vergleicheVersionen } from './aktualisierung'
+import { PINS_PFAD, vereinigePins } from './pins'
 
 /** Byte-Order-Mark und Zeilenenden sind kein inhaltlicher Unterschied (Editoren und Sync-Programme ändern sie) */
 function eben(t: string): string {
@@ -44,7 +45,7 @@ export type Automatik =
   | { art: 'weg' }
   /** Die Datei enthält nichts, was nicht auch in der Kopie steht: Kopie ersetzt die Datei */
   | { art: 'uebernehmen' }
-  /** Beide Fassungen zusammenführen (nur Protokolle, an die nur angehängt wird) */
+  /** Beide Fassungen zusammenführen (Protokolle, an die nur angehängt wird, und angepinnte Seiten) */
   | { art: 'zusammen'; text: string }
 
 function protokollZusammen(a: string, b: string): string | null {
@@ -69,7 +70,7 @@ function protokollZusammen(a: string, b: string): string | null {
 /**
  * Lässt sich der Konflikt ohne Menschen lösen, ohne dass Inhalt verloren geht? null = nein, die Konfliktansicht zeigt ihn.
  * Regeln: gleicher Inhalt; eine Seite leer; eine Seite halb übertragen (unlesbar und Anfang der anderen);
- * Protokolle `reviews/*.jsonl` und Lernzeit `lernen/zeit/*.jsonl` (Lernen 1.7) und Tafelwerk-Antworten `lernen/tafelwerk/*.jsonl` (Lernen 1.13) werden zeilenweise vereinigt; bei der Vertragsmarke gilt die höhere Version (Lernen 1.6).
+ * Protokolle `reviews/*.jsonl` und Lernzeit `lernen/zeit/*.jsonl` (Lernen 1.7) und Tafelwerk-Antworten `lernen/tafelwerk/*.jsonl` (Lernen 1.13) werden zeilenweise vereinigt; bei der Vertragsmarke gilt die höhere Version (Lernen 1.6); angepinnte Seiten werden nach `id` vereinigt (Lernen 1.15).
  */
 export function automatisch(pfad: string, original: string | undefined, kopie: string): Automatik | null {
   if (original === undefined) return null
@@ -88,6 +89,10 @@ export function automatisch(pfad: string, original: string | undefined, kopie: s
   if (uo && !uk && k.startsWith(o)) return { art: 'uebernehmen' }
   if (/^(reviews|lernen\/zeit|lernen\/tafelwerk)\/[^/]+\.jsonl$/.test(pfad) && !uo && !uk) {
     const text = protokollZusammen(original, kopie)
+    if (text !== null) return eben(text) === o ? { art: 'weg' } : { art: 'zusammen', text }
+  }
+  if (pfad === PINS_PFAD && !uo && !uk) {
+    const text = vereinigePins(original, kopie)
     if (text !== null) return eben(text) === o ? { art: 'weg' } : { art: 'zusammen', text }
   }
   return null
