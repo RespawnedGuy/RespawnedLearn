@@ -102,7 +102,7 @@ export function App() {
       <main id="inhalt">
       <AppHinweise neuererVertrag={neuererVertrag} inEinstellungen={bereich === 'einstellungen'} />
       <Fehlergrenze ort={ort.join('/')}>
-        {bereich === 'konflikte' ? <Konflikte /> : bereich === 'einstellungen' ? <Einstellungen /> : bereich === 'lernen' ? <Lernen key={ort.slice(1).join('/')} ort={ort} /> : bereich === 'nutzen' ? ort[1] === 'tafelwerk' ? <Tafelwerk tab={ort[2]} /> : <Nutzen key={ort[1] ?? ''} id={ort[1]} /> : bereich === 'uebersicht' ? <Uebersicht /> : <Sammeln ort={ort} />}
+        {bereich === 'konflikte' ? <Konflikte /> : bereich === 'einstellungen' ? <Einstellungen /> : bereich === 'lernen' ? <Lernen key={ort.slice(1).join('/')} ort={ort} /> : bereich === 'nutzen' ? ort[1] === 'tafelwerk' ? <Tafelwerk tab={ort[2]} seite={Number(ort[3]) || undefined} /> : <Nutzen key={ort[1] ?? ''} id={ort[1]} /> : bereich === 'uebersicht' ? <Uebersicht /> : <Sammeln ort={ort} />}
       </Fehlergrenze>
       </main>
       {leiste.length > 0 && (

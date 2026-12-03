@@ -1,9 +1,9 @@
 // „Neu n“ im Tafelwerk (Vertrag Lernen 1.13): jeden benannten Baustein einmal anbieten. Tab antippen legt ihn mit
 // ✦-Verweis ans Ende des Tabs, „Nein“ merkt sich das Gerät (gilt für alle Geräte), „Später“ lässt ihn stehen.
 import { useState } from 'react'
-import { bausteinSchluessel, tabVorschlag, type Baustein } from '@rl/kern'
+import { absatzAmAnker, bausteinSchluessel, tabVorschlag, type Baustein } from '@rl/kern'
 import { useDaten } from '@rl/oberflaeche'
-import { Ausschnitt } from './Inhalt'
+import { Ausschnitt, Inhalt } from './Inhalt'
 import { insTafelwerk, nichtInsTafelwerk, useTafelwerk } from './tafelwerkDaten'
 
 /** So viele Karten auf einmal; der Rest kommt nach, wenn diese entschieden sind */
@@ -43,7 +43,8 @@ function NeuKarte({ b, onSpaeter }: { b: Baustein; onSpaeter: () => void }) {
   const tw = useTafelwerk()
   const [laeuft, setLaeuft] = useState(false)
   const doc = bestand.dokumente.get(b.anhang)
-  const stelle = `${doc?.titel ?? 'Skript'}, S. ${b.marke.seite}`
+  const anker = b.marke.anker
+  const stelle = anker ? (doc?.titel ?? 'Mitschrift') : `${doc?.titel ?? 'Skript'}, S. ${b.marke.seite}`
   const reihe = tabVorschlag(b, tw.tabs, tw.drin)
   const titel = (id: string) => tw.tabs.find((t) => t.id === id)?.titel ?? 'Tab'
   const lege = async (tab: string) => {
@@ -56,7 +57,14 @@ function NeuKarte({ b, onSpaeter }: { b: Baustein; onSpaeter: () => void }) {
   }
   return (
     <article className="karte baustein">
-      <Ausschnitt anhangId={b.anhang} seite={b.marke.seite} markeId={b.marke.id} breite={480} titel={stelle} />
+      {anker ? (
+        // Textstelle einer Mitschrift (Lernen 1.16): kommt als Textfeld ins Tafelwerk
+        <div className="ausschnitt mitschrift-ausschnitt" title={stelle}>
+          <Inhalt text={(doc && absatzAmAnker(doc.rumpf, anker)) ?? 'Die Stelle steht nicht mehr in der Mitschrift.'} abrufeZeigen={false} />
+        </div>
+      ) : (
+        <Ausschnitt anhangId={b.anhang} seite={b.marke.seite} markeId={b.marke.id} breite={480} titel={stelle} />
+      )}
       <div className="baustein-name">
         <span className="eintrag-titel">{b.titel}</span>
         {b.schlagworte.length > 0 && (

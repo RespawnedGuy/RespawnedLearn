@@ -3,6 +3,7 @@
 // Geräts; gespeichert wird erst das Eingefügte, als Bild und Verweis wie beim Markieren (Lernen 1.5).
 import type { Bereich } from './marken'
 import type { BuchBild, BuchSeite, Verweis } from './buecher'
+import { textHoehe } from './platz'
 import { platzFuerMarkierung, type StrichLage } from './randmarken'
 import { SEITE_BREITE } from './tinte'
 
@@ -76,4 +77,23 @@ export function kopieVonAusschnitt(s: BuchSeite, bildId: string): Kopie | null {
 export function ortAmEnde(bilder: { y: number; h: number }[], striche: StrichLage[], k: Kopie, format: number): { x: number; y: number; b: number } | null {
   const p = platzFuerMarkierung(bilder, striche, k.bereich.b, k.verhaeltnis, format)
   return p && { x: p.x, y: p.y, b: p.b }
+}
+
+/**
+ * Platz für ein Textfeld aus einer Mitschrift am Ende einer Buchseite (Lernen 1.16): unter Bildern, Strichen und
+ * Textfeldern, links mit Rand, 70 % breit; Höhen geschätzt (`textHoehe`). null, wenn es auf dieser Seite nicht mehr passt.
+ */
+export function textAmEnde(
+  bilder: { y: number; h: number }[],
+  striche: StrichLage[],
+  texte: { y: number; b: number; text: string }[],
+  neu: string,
+  format: number
+): { x: number; y: number; b: number } | null {
+  const rand = 48
+  const b = 700
+  const unten = Math.max(0, ...bilder.map((x) => x.y + x.h), ...striche.map((s) => s.unten), ...texte.map((t) => t.y + textHoehe(t.text, t.b)))
+  const y = unten ? unten + rand / 2 : rand
+  if (y + textHoehe(neu, b) > 1000 * format - rand / 2) return null
+  return { x: rand, y, b }
 }

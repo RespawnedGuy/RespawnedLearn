@@ -3,7 +3,7 @@
 // Am PC schwebt es, lässt sich verschieben und in der Größe ändern und lässt die Ansicht dahinter bedienbar, damit man
 // daneben rechnet. Am Handy ist es ein Blatt von unten; nach unten ziehen schließt.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { type Eintrag, type Farbe, type Pin } from '@rl/kern'
+import { istTafel, tafeln, type Eintrag, type Farbe, type Pin } from '@rl/kern'
 import { PdfAnsicht, Symbol, geheZu, useDaten, type Werkzeug } from '@rl/oberflaeche'
 import { BuchAnsicht } from './Buch'
 import { useSkriptMarkieren } from './SkriptMarkieren'
@@ -66,6 +66,16 @@ function PinFenster({ pin, quelle }: { pin: Pin; quelle: Eintrag | undefined }) 
   const [schmal, setSchmal] = useState(() => matchMedia(SCHMAL).matches)
   const [zug, setZug] = useState(0)
   const buch = quelle?.typ === 'notizbuch'
+  // Angepinntes Tafelwerk (Lernen 1.16): die Tabs stehen im Fenster zum Wechseln, so ist das ganze Tafelwerk zur Hand
+  const { bestand } = useDaten()
+  const tafel = istTafel(quelle)
+  const tabs = tafel ? tafeln(bestand.dokumente.values()) : []
+  const [tab, setTab] = useState(pin.quelle)
+  const zeigeTab = (id: string) => {
+    if (id === tab) return
+    setTab(id)
+    setSeite(id === pin.quelle ? pin.seite : 1)
+  }
 
   useEffect(() => {
     const m = matchMedia(SCHMAL)
@@ -140,7 +150,8 @@ function PinFenster({ pin, quelle }: { pin: Pin; quelle: Eintrag | undefined }) 
 
   const gross = () => {
     schliessePin()
-    if (buch) geheZu('sammeln', 'buch', pin.quelle, seite)
+    if (tafel) geheZu('nutzen', 'tafelwerk', tab, seite)
+    else if (buch) geheZu('sammeln', 'buch', pin.quelle, seite)
     else geheZu('sammeln', pin.quelle, seite)
   }
 
@@ -172,20 +183,29 @@ function PinFenster({ pin, quelle }: { pin: Pin; quelle: Eintrag | undefined }) 
             </button>
           ))}
         </div>
-        <button type="button" className="knopf klein" onClick={gross} disabled={!quelle} title={buch ? 'Das Notizbuch an dieser Seite öffnen' : 'Das Skript an dieser Seite öffnen'}>
+        <button type="button" className="knopf klein" onClick={gross} disabled={!quelle} title={tafel ? 'Das Tafelwerk an dieser Seite öffnen' : buch ? 'Das Notizbuch an dieser Seite öffnen' : 'Das Skript an dieser Seite öffnen'}>
           <Symbol name="sammeln" groesse={16} />
-          <span className="nur-breit">{buch ? 'Als Buch öffnen' : 'Im Skript öffnen'}</span>
+          <span className="nur-breit">{tafel ? 'Im Tafelwerk öffnen' : buch ? 'Als Buch öffnen' : 'Im Skript öffnen'}</span>
           <span className="nur-schmal">Öffnen</span>
         </button>
         <button type="button" className="knopf symbol-knopf still" aria-label="Schließen" title="Schließen (Esc)" onClick={schliessePin}>
           <Symbol name="zu" groesse={18} />
         </button>
       </div>
+      {tabs.length > 1 && (
+        <div className="tafel-tabs pin-tafel-tabs" role="tablist" aria-label="Tabs des Tafelwerks">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={`chip${t.id === tab ? ' aktiv' : ''}`} onClick={() => zeigeTab(t.id)}>
+              {t.titel}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="pin-fenster-inhalt" ref={setFlaeche}>
         {!quelle ? (
           <div className="leer">Das Skript oder Notizbuch liegt (noch) nicht im Datenordner. Bringt das Sync-Programm es gerade, erscheint es gleich.</div>
         ) : buch ? (
-          <BuchImFenster id={pin.quelle} seite={pin.seite} werkzeug={werkzeug} flaeche={flaeche} onSeite={setSeite} />
+          <BuchImFenster key={tab} id={tab} seite={tab === pin.quelle ? pin.seite : 1} werkzeug={werkzeug} flaeche={flaeche} onSeite={setSeite} />
         ) : (
           flaeche && <SkriptImFenster quelle={quelle} seite={pin.seite} werkzeug={werkzeug} flaeche={flaeche} onSeite={setSeite} />
         )}

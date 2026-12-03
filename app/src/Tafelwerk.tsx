@@ -46,7 +46,7 @@ export function NutzenWahl({ aktiv }: { aktiv: 'suchen' | 'tafelwerk' }) {
   )
 }
 
-export function Tafelwerk({ tab }: { tab?: string }) {
+export function Tafelwerk({ tab, seite }: { tab?: string; seite?: number }) {
   const { speicher, bestand } = useDaten()
   const tw = useTafelwerk()
   const bausteine = useBausteine()
@@ -67,11 +67,15 @@ export function Tafelwerk({ tab }: { tab?: string }) {
   // „Diese Seite anpinnen“ (Lernen 1.15): die Seite des Tabs, die oben im Blick ist
   const seiten = useRef<HTMLDivElement>(null)
   const sichtbar = useSichtbareBuchseite(seiten)
-  const offen = aktiv && !liste && sichtbar ? { quelle: aktiv.id, seite: sichtbar, titel: aktiv.titel } : null
+  const offen = aktiv && !liste && sichtbar ? { quelle: aktiv.id, seite: sichtbar, titel: `Tafelwerk ${aktiv.titel}` } : null
   useEffect(() => {
     meldeOffeneSeite(offen)
   }, [offen?.quelle, offen?.seite, offen?.titel])
   useEffect(() => () => meldeOffeneSeite(null), [])
+  // „Im Tafelwerk öffnen“ aus dem Fenster einer angepinnten Seite: an diese Seite springen
+  useEffect(() => {
+    if (tab && seite && seite > 0) setSprung({ tab, nr: seite, y: 0, mal: Date.now() })
+  }, [tab, seite])
 
   const lege = async () => {
     const t = titel.trim()

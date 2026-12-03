@@ -361,4 +361,19 @@ await schreibe(
   }, null, 2) + '\n'
 )
 
+// Bausteine aus der Mitschrift (Lernen 1.10): einer liegt als Textfeld im Tab „Konstanten“ (Lernen 1.16), einer wartet in „Neu“
+await schreibe(
+  'lernen/markierungen/01JBEISPIEL0000MITSCHRIFT1.md',
+  kopf({ id: '01JBEXSPE0000MARKMITSCHR1', typ: 'markierungen', erstellt: zeit(vor(2)), geaendert: zeit(vor(2)), titel: 'Stellen in Mitschrift Tag 1', notiz: '[[01JBEISPIEL0000MITSCHRIFT1]]' }) +
+    `- ^ruf003 · Zimmersignalleuchte #rufanlage %%rt ${vor(2)}%% ^ms0001\n- ^ruf002 · Ruftaster %%rt ${vor(1)}%% ^ms0002\n`
+)
+await schreibe(
+  'lernen/buecher/01JBEXSPE0000TAFE000000002/S001.json',
+  JSON.stringify({
+    bilder: [],
+    verweise: [],
+    texte: [{ id: 'twtext02', x: 48, y: 48, b: 700, text: '- rotes und grünes Leuchtfeld\n- erkennbar aus 20 m bei 500 lx Umgebung\n- Ruf innerhalb 1 s angezeigt', am: `${vor(1)}T11:00:00.000Z`, anhang: '01JBEISPIEL0000MITSCHRIFT1', marke: 'ms0001' }]
+  }) + '\n'
+)
+
 console.log(`Beispieldaten in ${ziel}`)

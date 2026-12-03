@@ -2,8 +2,8 @@
 // Notizbuch und im Tafelwerk. Anzeige wie eine Mitschrift (Markdown, Formeln), bedient wie ein Bild: mit „Markieren“
 // antippen wählt, Halten 0,4 s verschiebt, die Ecke ändert die Breite, × nimmt es von der Seite.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ANHEBEN_MS, SEITE_BREITE, TEXT_MIN_BREITE, buchSeiteJson, liesBuchSeite, pfade, ulid, type BuchSeite, type BuchText } from '@rl/kern'
-import { Symbol, melde, useHalten, type Speicher } from '@rl/oberflaeche'
+import { ANHEBEN_MS, SEITE_BREITE, TEXT_MIN_BREITE, absatzAmAnker, buchSeiteJson, liesBuchSeite, liesMarken, pfade, ulid, type BuchSeite, type BuchText } from '@rl/kern'
+import { Symbol, melde, ortLink, useDaten, useHalten, type Speicher } from '@rl/oberflaeche'
 import { Inhalt } from './Inhalt'
 import type { Uebernahme } from './MarkeRahmen'
 
@@ -45,6 +45,33 @@ export function textAn(texte: BuchText[], x: number, y: number, hoehe: (id: stri
     if (x >= t.x && x <= t.x + t.b && y >= t.y && y <= t.y + Math.max(24, hoehe(t.id))) return t
   }
   return null
+}
+
+/**
+ * Was ein Textfeld zeigt: eigener Text, oder bei einem Textfeld aus einer Mitschrift (Lernen 1.16) der Absatz, wie er
+ * jetzt dort steht, mit dem Weg dorthin. Fehlt die Stelle, gilt die Abschrift.
+ */
+function useTextInhalt(t: BuchText): { text: string; link: string | null; fehlt: boolean } {
+  const { bestand } = useDaten()
+  if (!t.anhang || !t.marke) return { text: t.text, link: null, fehlt: false }
+  const doc = bestand.dokumente.get(t.anhang)
+  const anker = liesMarken(bestand.texte.get(pfade.marken('lernen', t.anhang)) ?? '').find((m) => m.id === t.marke)?.anker
+  const absatz = doc && anker ? absatzAmAnker(doc.rumpf, anker) : null
+  return { text: absatz || t.text, link: anker ? ortLink('sammeln', 'mitschrift', t.anhang, anker) : null, fehlt: !absatz }
+}
+
+function TextInhalt({ t }: { t: BuchText }) {
+  const { text, link, fehlt } = useTextInhalt(t)
+  return (
+    <div className={`buch-text-inhalt${t.marke ? ' aus-mitschrift' : ''}`}>
+      {t.marke && (
+        <a className="buch-text-marke" href={link ?? undefined} aria-disabled={!link} title={fehlt ? 'Die Stelle steht nicht mehr in der Mitschrift (gezeigt wird die Abschrift)' : 'Zur Stelle in der Mitschrift'} onPointerDown={(e) => e.stopPropagation()}>
+          ✦
+        </a>
+      )}
+      <Inhalt text={text} abrufeZeigen={false} />
+    </div>
+  )
 }
 
 export function TextAufBlatt({
@@ -139,7 +166,7 @@ export function TextAufBlatt({
       }}
       onPointerUp={hoch}
       onPointerCancel={hoch}
-      onDoubleClick={() => aktiv && !bearbeiten && onBearbeiten()}
+      onDoubleClick={() => aktiv && !bearbeiten && !text.marke && onBearbeiten()}
     >
       {bearbeiten ? (
         <textarea
@@ -161,18 +188,19 @@ export function TextAufBlatt({
           }}
         />
       ) : (
-        <div className="buch-text-inhalt">
-          <Inhalt text={text.text} abrufeZeigen={false} />
-        </div>
+        <TextInhalt t={text} />
       )}
       {gewaehlt && aktiv && !bearbeiten && (
         <>
           <button type="button" className="blatt-bild-weg" onPointerDown={(e) => e.stopPropagation()} onClick={onEntfernen} aria-label="Textfeld entfernen" title="Textfeld entfernen (Rückgängig in der Meldung)">
             ×
           </button>
-          <button type="button" className="blatt-bild-kopie" onPointerDown={(e) => e.stopPropagation()} onClick={onBearbeiten} aria-label="Text bearbeiten" title="Text bearbeiten">
-            <Symbol name="stift" groesse={16} />
-          </button>
+          {/* ein Textfeld aus der Mitschrift zeigt den Absatz live; geändert wird er dort */}
+          {!text.marke && (
+            <button type="button" className="blatt-bild-kopie" onPointerDown={(e) => e.stopPropagation()} onClick={onBearbeiten} aria-label="Text bearbeiten" title="Text bearbeiten">
+              <Symbol name="stift" groesse={16} />
+            </button>
+          )}
           <span className="blatt-bild-ecke" onPointerDown={runter('breite')} aria-hidden="true" />
         </>
       )}
@@ -185,9 +213,7 @@ export function TextAufBlatt({
 export function TextFest({ text, hoehe }: { text: BuchText; hoehe: number }) {
   return (
     <div className="buch-text" style={{ left: `${(text.x / SEITE_BREITE) * 100}%`, top: `${(text.y / hoehe) * 100}%`, width: `${(text.b / SEITE_BREITE) * 100}%` }}>
-      <div className="buch-text-inhalt">
-        <Inhalt text={text.text} abrufeZeigen={false} />
-      </div>
+      <TextInhalt t={text} />
     </div>
   )
 }

@@ -127,11 +127,16 @@ describe('Neu fürs Tafelwerk', () => {
   ])
   const alle = alleBausteine(texte)
 
-  it('benannte Bausteine aus Skript und Buch, neueste zuerst; offen, weggelegt, drin, abgelehnt, im Tab markiert und Mitschrift fehlen', () => {
+  it('benannte Bausteine aus Skript, Buch und (ab Lernen 1.16) Mitschrift, neueste zuerst; offen, weggelegt, drin, abgelehnt und im Tab markiert fehlen', () => {
     const drin = new Map([[`${SKRIPT}#e5`, [TAB1]]])
     const nein = new Set([`${SKRIPT}#f6`])
     const neu = neuFuerTafelwerk(alle, drin, nein, new Set([TAB1]))
-    expect(neu.map((b) => b.marke.id)).toEqual(['h8', 'b2', 'a1'])
+    expect(neu.map((b) => b.marke.id)).toEqual(['h8', 'i9', 'b2', 'a1'])
+    // liegt die Mitschrift-Stelle als Textfeld in einem Tab, wird sie nicht mehr angeboten
+    const mitText = new Map([[pfade.buchSeite(TAB2, 1), JSON.stringify({ bilder: [], verweise: [], texte: [{ id: 't1', x: 60, y: 60, b: 600, text: 'Abschrift', anhang: '01JNOTIZ000000000000000000', marke: 'i9' }] })]])
+    const drin2 = imTafelwerk(mitText, new Set([TAB2]))
+    expect([...drin2]).toEqual([['01JNOTIZ000000000000000000#i9', [TAB2]]])
+    expect(neuFuerTafelwerk(alle, drin2, nein, new Set([TAB1])).map((b) => b.marke.id)).not.toContain('i9')
   })
 
   it('Vorschlag: Tab mit passendem Schlagwort zuerst, dann Tab mit Bausteinen derselben Quelle', () => {

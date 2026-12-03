@@ -36,8 +36,10 @@ export function imTafelwerk(texte: ReadonlyMap<string, string>, tabs: ReadonlySe
   for (const [pfad, text] of texte) {
     const tab = BUCHSEITE.exec(pfad)?.[1]
     if (!tab || !tabs.has(tab) || !text.includes('"marke"')) continue
-    for (const v of liesBuchSeite(text).verweise) {
-      if (v.marke === undefined) continue
+    const seite = liesBuchSeite(text)
+    // ✦-Verweise und Textfelder aus Mitschriften (Lernen 1.16)
+    for (const v of [...seite.verweise, ...(seite.texte ?? [])]) {
+      if (v.marke === undefined || v.anhang === undefined) continue
       const k = bausteinSchluessel(v.anhang, v.marke)
       const da = out.get(k)
       if (!da) out.set(k, [tab])
@@ -73,13 +75,16 @@ export function liesNein(texte: ReadonlyMap<string, string>): Set<string> {
 }
 
 /**
- * Was „Neu n“ anbietet: benannte Bausteine mit Bereich (Skript oder Buch), nicht weggelegt, nicht offen, nicht im
- * Tafelwerk selbst markiert, noch in keinem Tab und nicht abgelehnt. Die neuesten zuerst.
+ * Was „Neu n“ anbietet: benannte Bausteine aus Skript, Buch (mit Bereich) und Mitschrift (mit Blockkennung, ab
+ * Lernen 1.16), nicht weggelegt, nicht offen, nicht im Tafelwerk selbst markiert, noch in keinem Tab und nicht
+ * abgelehnt. Die neuesten zuerst.
  */
 export function neuFuerTafelwerk(alle: Baustein[], drin: ReadonlyMap<string, unknown>, nein: ReadonlySet<string>, tabs: ReadonlySet<string>): Baustein[] {
   return alle
     .filter((b) => {
-      if (b.archiviert || b.offen || b.marke.anker !== undefined || b.marke.bereich.b <= 0 || tabs.has(b.anhang)) return false
+      if (b.archiviert || b.offen || tabs.has(b.anhang)) return false
+      // Stellen in Skript und Buch brauchen einen Bereich; Textstellen einer Mitschrift (ab Lernen 1.16) eine Blockkennung
+      if (b.marke.anker === undefined && b.marke.bereich.b <= 0) return false
       const k = bausteinSchluessel(b.anhang, b.marke.id)
       return !drin.has(k) && !nein.has(k)
     })
@@ -181,6 +186,13 @@ export function sucheImTafelwerk(
       if (wert) gefunden.push({ tab, nr, y: v.y, art: 'baustein', titel: b.titel || 'Baustein', quelle: quelle(b.anhang), wert })
     }
     for (const t of s.texte ?? []) {
+      // Textfeld aus einer Mitschrift (Lernen 1.16): zählt als Baustein, gesucht auch im Text
+      const b = t.marke && t.anhang ? nachSchluessel.get(bausteinSchluessel(t.anhang, t.marke)) : undefined
+      if (b && !b.archiviert) {
+        const wert = bewerte([...bausteinFelder(b), [suchText(t.text), 1]])
+        if (wert) gefunden.push({ tab, nr, y: t.y, art: 'baustein', titel: b.titel || 'Baustein', quelle: quelle(b.anhang), wert })
+        continue
+      }
       const wert = bewerte([[suchText(t.text), 2]])
       const erste = t.text.trim().split('\n')[0].trim()
       if (wert) gefunden.push({ tab, nr, y: t.y, art: 'text', titel: erste.length > 80 ? `${erste.slice(0, 79)}…` : erste, quelle: '', wert })
