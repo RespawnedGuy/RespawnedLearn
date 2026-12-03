@@ -1,7 +1,7 @@
 // Tafelwerk in „Nutzen“ (Vertrag Lernen 1.13): oben die Tabs, darunter die Seiten des gewählten Tabs, beschrieben und
 // bedient wie jedes Notizbuch. „Neu n“ bietet jeden benannten Baustein einmal an; „Weggelegt n“ holt Tabs zurück.
 // Die Suche (Lernen 1.14) springt in den Tab an die Stelle.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { neuFuerTafelwerk, type Farbe } from '@rl/kern'
 import { Werkzeugleiste, geheZu, melde, ortLink, useDaten, type Werkzeug } from '@rl/oberflaeche'
 import { AnsichtKopf } from './Blaetter'
@@ -13,6 +13,8 @@ import { fuegeEinPerKnopf } from './kopieren'
 import { legeTabWeg, neuerTab, useTafelwerk, weggelegteTabs } from './tafelwerkDaten'
 import { TafelNeu } from './TafelNeu'
 import { TafelSuche } from './TafelSuche'
+import { meldeOffeneSeite, umschaltePinListe } from './pinsDaten'
+import { useSichtbareBuchseite } from './sichtbareBuchseite'
 
 const TAB_SCHLUESSEL = 'rl-tafelwerk-tab'
 const liesTab = () => {
@@ -44,7 +46,7 @@ export function NutzenWahl({ aktiv }: { aktiv: 'suchen' | 'tafelwerk' }) {
   )
 }
 
-export function Tafelwerk({ tab }: { tab?: string }) {
+export function Tafelwerk({ tab, seite }: { tab?: string; seite?: number }) {
   const { speicher, bestand } = useDaten()
   const tw = useTafelwerk()
   const bausteine = useBausteine()
@@ -62,6 +64,18 @@ export function Tafelwerk({ tab }: { tab?: string }) {
   const gemerkt = liesTab()
   const aktiv = tw.tabs.find((t) => t.id === tab) ?? tw.tabs.find((t) => t.id === gemerkt) ?? tw.tabs[0]
   if (aktiv && aktiv.id !== gemerkt) merkeTab(aktiv.id)
+  // „Diese Seite anpinnen“ (Lernen 1.15): die Seite des Tabs, die oben im Blick ist
+  const seiten = useRef<HTMLDivElement>(null)
+  const sichtbar = useSichtbareBuchseite(seiten)
+  const offen = aktiv && !liste && sichtbar ? { quelle: aktiv.id, seite: sichtbar, titel: `Tafelwerk ${aktiv.titel}` } : null
+  useEffect(() => {
+    meldeOffeneSeite(offen)
+  }, [offen?.quelle, offen?.seite, offen?.titel])
+  useEffect(() => () => meldeOffeneSeite(null), [])
+  // „Im Tafelwerk öffnen“ aus dem Fenster einer angepinnten Seite: an diese Seite springen
+  useEffect(() => {
+    if (tab && seite && seite > 0) setSprung({ tab, nr: seite, y: 0, mal: Date.now() })
+  }, [tab, seite])
 
   const lege = async () => {
     const t = titel.trim()
@@ -90,6 +104,7 @@ export function Tafelwerk({ tab }: { tab?: string }) {
             onWerkzeug={setWerkzeug}
             onFarbe={setFarbe}
             onEinfuegen={kopie ? () => void fuegeEinPerKnopf(speicher, [aktiv.id], kopie) : undefined}
+            onPins={umschaltePinListe}
           />
         )}
         <span className="plan-luecke" />
@@ -180,7 +195,7 @@ export function Tafelwerk({ tab }: { tab?: string }) {
           </div>
         </section>
       ) : aktiv ? (
-        <div className="buch-allein tafel-seiten">
+        <div className="buch-allein tafel-seiten" ref={seiten}>
           <AnsichtKopf
             ansicht={{ art: 'buch', id: aktiv.id, breite: 1 }}
             name={<NameFeld name={aktiv.titel} art="Tab" onName={(n) => void benenneNotizbuch(speicher, aktiv.id, n)} />}

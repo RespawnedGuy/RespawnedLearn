@@ -616,3 +616,54 @@ input.name-feld { width: min(100%, 24em); box-shadow: inset 0 -1px 0 var(--akzen
 .tafel-treffer { max-height: 50vh; overflow: auto; }
 .tafel-treffer .eintrag-zeile { width: 100%; text-align: left; background: none; border: none; font: inherit; color: inherit; cursor: pointer; flex-direction: column; align-items: flex-start; gap: 2px; }
 .tafel-treffer .eintrag-zeile:hover, .tafel-treffer .eintrag-zeile:focus-visible { background: var(--akzent-weich); }
+
+/* Angepinnte Seiten (Lernen 1.15): Liste neben dem Knopf, Fenster am PC schwebend, am Handy als Blatt von unten */
+.pin-liste { position: fixed; z-index: 48; max-height: min(70vh, 520px); overflow: auto; gap: 6px; }
+.pin-liste-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px; }
+.pin-anpinnen { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pin-hinweis { margin: 2px 4px; }
+.pin-zeilen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pin-zeile { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
+.pin-zeile:hover { background: var(--grund); }
+.pin-zeile > .eingabe { flex: 1; min-width: 0; }
+.pin-oeffnen { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 8px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; font: inherit; }
+.pin-oeffnen:disabled { cursor: default; opacity: 0.6; }
+.pin-oeffnen .pin-name, .pin-oeffnen .klein-leise { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-name { font-weight: 600; }
+
+.pin-fenster { position: fixed; z-index: 47; display: flex; flex-direction: column; background: var(--flaeche); color: var(--text, inherit); border-radius: 16px; box-shadow: var(--schatten-hoch); overflow: hidden; resize: both; min-width: 280px; min-height: 240px; border: 1px solid var(--linie, rgb(0 0 0 / 0.08)); }
+.pin-fenster-kopf { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--linie, rgb(0 0 0 / 0.08)); cursor: grab; touch-action: none; user-select: none; flex-wrap: wrap; }
+.pin-fenster-kopf:active { cursor: grabbing; }
+.pin-fenster-kopf > svg { color: var(--akzent); flex: none; }
+.pin-fenster-titel { flex: 1 1 0; min-width: 4em; margin: 0; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: none; }
+.pin-fenster-seite { flex: none; }
+.pin-werkzeuge button { display: inline-flex; align-items: center; gap: 4px; }
+.pin-fenster-kopf .knopf.klein { display: inline-flex; align-items: center; gap: 4px; }
+.pin-fenster-inhalt { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--grund); position: relative; }
+.pin-fenster-inhalt .buch-seiten { padding: 8px; }
+.pin-griff { position: absolute; left: 50%; top: 5px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--linie, rgb(0 0 0 / 0.2)); }
+
+@media (max-width: 720px) {
+  .pin-fenster { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 88dvh; resize: none; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .pin-fenster-kopf { position: relative; padding-top: 14px; cursor: default; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pin-fenster { animation: pin-auf 160ms ease-out; }
+}
+@keyframes pin-auf { from { opacity: 0; transform: translateY(8px); } }
+.pin-chips-teil { margin-bottom: 20px; }
+.pin-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pin-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.pin-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-chip > svg { color: var(--akzent); flex: none; }
+.pin-fenster .pdf-seite { scroll-margin-top: 8px; }
+.pin-werkzeuge button { padding: 6px 8px; }
+/* Pinnnadel im Kopf: ein Knopf, sieht aus wie das Zahnrad (ein Link) */
+button.kopf-zahnrad { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+/* Textfeld aus einer Mitschrift (Lernen 1.16): ✦ führt zur Stelle, auch ohne Markieren antippbar */
+.buch-text-inhalt.aus-mitschrift { border-left: 3px solid var(--akzent); padding-left: 0.5em; }
+.buch-text-marke { pointer-events: auto; float: left; margin: 0 0.35em 0 0; padding: 0 0.3em; border-radius: 999px; background: #fff3c8; border: 1px solid #e6c766; color: #8a5a00; text-decoration: none; font-size: 0.8em; line-height: 1.5; }
+.buch-text-marke[aria-disabled='true'] { opacity: 0.6; }
+/* Angepinntes Tafelwerk (Lernen 1.16): Tabs im Fenster */
+.pin-tafel-tabs { padding: 6px 10px; border-bottom: 1px solid var(--linie, rgb(0 0 0 / 0.08)); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.pin-tafel-tabs .chip { flex: none; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lernFunktionen, mitschriftFunktionen } from '../src/funktionen'
+import { hatWerkzeugleiste, lernFunktionen, mitPins, mitschriftFunktionen } from '../src/funktionen'
 
 describe('Funktionsleiste: Belegung je Ansicht', () => {
   it('Lernen hat Runde und Alle Karten, die Runde ist auch bei einer Modulrunde aktiv', () => {
@@ -20,5 +20,19 @@ describe('Funktionsleiste: Belegung je Ansicht', () => {
     expect(f.every((x) => x.aktiv === undefined)).toBe(true)
     for (const x of f) if (typeof x.ziel === 'function') x.ziel()
     expect(aufgerufen).toEqual(['b', 'k', 'c', 'f'])
+  })
+
+  it('Angepinnt (Lernen 1.15): hinten an Lernen und Mitschrift, nicht an eine leere Leiste', () => {
+    const tun = () => {}
+    expect(mitPins([], tun)).toEqual([])
+    const f = mitPins(lernFunktionen(['lernen']), tun)
+    expect(f.map((x) => x.id)).toEqual(['runde', 'alle', 'angepinnt'])
+    expect(f[2].ziel).toBe(tun)
+    expect(f[2].aktiv).toBeUndefined()
+  })
+
+  it('Pinnnadel im Kopf nur, wo keine Werkzeugleiste steht', () => {
+    for (const ort of [['sammeln', 'SKRIPT', '3'], ['sammeln', 'buch', 'B1', '2'], ['nutzen', 'tafelwerk', 'T1'], ['nutzen', 'tafelwerk']]) expect(hatWerkzeugleiste(ort)).toBe(true)
+    for (const ort of [[], ['uebersicht'], ['sammeln'], ['sammeln', 'modul', 'M1'], ['sammeln', 'mitschrift', 'N1'], ['lernen'], ['nutzen'], ['nutzen', 'B7'], ['einstellungen']]) expect(hatWerkzeugleiste(ort)).toBe(false)
   })
 })

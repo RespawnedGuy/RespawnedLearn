@@ -58,7 +58,9 @@ export const pfade = {
   lernzeitEinstellung: () => 'lernen/einstellungen/lernzeit.json',
   reviews: (monat: string, geraet: string) => `reviews/${monat}.${geraet}.jsonl`,
   /** Bausteine, die ein Gerät nicht im Tafelwerk haben will, nur anhängen (Vertrag Lernen 1.13) */
-  tafelNein: (geraet: string) => `lernen/tafelwerk/nein.${geraet}.jsonl`
+  tafelNein: (geraet: string) => `lernen/tafelwerk/nein.${geraet}.jsonl`,
+  /** Angepinnte Seiten aller Geräte (Vertrag Lernen 1.15) */
+  angepinnt: () => 'lernen/angepinnt.json'
 }
 
 /** Sicherer Dateiname: keine Pfadteile, keine Steuerzeichen */

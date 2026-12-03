@@ -185,7 +185,8 @@ export function BuchAnsicht({
   farbe,
   ziel = null,
   sprung,
-  onGeschrieben
+  onGeschrieben,
+  nurLesen
 }: {
   id: string
   werkzeug: Werkzeug
@@ -194,6 +195,8 @@ export function BuchAnsicht({
   sprung?: BuchSprung | null
   /** nach jedem Strich, mit der Buchseite (macht das Buch zum aktiven für Markierungen) */
   onGeschrieben?: (nr: number) => void
+  /** Fenster einer angepinnten Seite (Lernen 1.15): lesen und markieren, nichts schreiben, kein Menü an leeren Stellen */
+  nurLesen?: boolean
 }) {
   const { speicher, bestand } = useDaten()
   const ref = useRef<HTMLDivElement>(null)
@@ -224,7 +227,7 @@ export function BuchAnsicht({
   return (
     <div className="buch-seiten" ref={ref}>
       {seitenVon(speicher, id).map((nr) => (
-        <BuchBlatt key={nr} id={id} nr={nr} lineatur={lineatur} werkzeug={werkzeug} farbe={farbe} ziel={ziel} hervor={hervor?.nr === nr ? hervor.y : null} onGeschrieben={onGeschrieben} />
+        <BuchBlatt key={nr} id={id} nr={nr} lineatur={lineatur} werkzeug={werkzeug} farbe={farbe} ziel={ziel} hervor={hervor?.nr === nr ? hervor.y : null} onGeschrieben={onGeschrieben} nurLesen={nurLesen} />
       ))}
     </div>
   )
@@ -252,7 +255,8 @@ function BuchBlatt({
   farbe,
   ziel,
   hervor,
-  onGeschrieben
+  onGeschrieben,
+  nurLesen
 }: {
   id: string
   nr: number
@@ -262,6 +266,7 @@ function BuchBlatt({
   ziel: Ziel | null
   hervor: number | null
   onGeschrieben?: (nr: number) => void
+  nurLesen?: boolean
 }) {
   const { speicher, bestand } = useDaten()
   // Bilder und Markierungen wählt man mit dem Werkzeug Markieren (Nils 2026-11-15), gleich wie im Skript
@@ -351,7 +356,7 @@ function BuchBlatt({
   }
   return (
     <div className="buch-blatt" data-buchseite={nr}>
-      <div className="buch-rand" aria-label={`Verweise auf Seite ${nr}`}>
+      <div className="buch-rand" role="group" aria-label={`Verweise auf Seite ${nr}`}>
         {seite.verweise.map((v) =>
           v.marke ? (
             <MarkeKnopf
@@ -425,6 +430,7 @@ function BuchBlatt({
           format={format}
           werkzeug={werkzeug}
           farbe={farbe}
+          nurLesen={nurLesen}
           onStrich={(neu, alle) => {
             markeNachStrich(speicher, id, nr, neu, alle, ziel)
             onGeschrieben?.(nr)
@@ -435,7 +441,7 @@ function BuchBlatt({
             merkeOrt({ buch: id, nr, x: bereich.x * SEITE_BREITE, y: bereich.y * hoehe })
             setAuswahl({ bereich, punkt })
           }}
-          onLeerTippen={(punkt, anteil) => {
+          onLeerTippen={nurLesen ? undefined : (punkt, anteil) => {
             const ort = { x: anteil.x * SEITE_BREITE, y: anteil.y * hoehe }
             merkeOrt({ buch: id, nr, ...ort })
             // war gerade etwas gewählt, hebt das Tippen nur die Wahl auf

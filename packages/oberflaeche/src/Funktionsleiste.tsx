@@ -9,7 +9,8 @@ export interface Funktion {
   symbol: string
   /** nur bei Werkzeugen: gerade gewählt (zeigt die Linie, aria-pressed) */
   aktiv?: boolean
-  tun: () => void
+  /** `knopf`: der gedrückte Knopf, z. B. damit ein Menü daneben aufgeht */
+  tun: (knopf?: HTMLElement) => void
   hinweis?: string
 }
 
@@ -56,6 +57,7 @@ export function Funktionsleiste({
           <button
             key={f.id}
             type="button"
+            data-fn={f.id}
             className={`fl-fn${f.aktiv ? ' aktiv' : ''}`}
             aria-pressed={f.aktiv === undefined ? undefined : f.aktiv}
             title={f.hinweis}
@@ -67,7 +69,7 @@ export function Funktionsleiste({
             onClick={(e) => {
               // Handballen beim Schreiben: Finger lösen nichts aus, solange der Stift aufliegt
               if (zeiger.current === 'touch' && !stiftRuhe.fingerErlaubt(e.timeStamp)) return
-              f.tun()
+              f.tun(e.currentTarget)
             }}
           >
             <Symbol name={f.symbol} groesse={22} />

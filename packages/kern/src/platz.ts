@@ -11,6 +11,16 @@ const RAND = 24
 /** Angenommene Höhe eines Textfelds je Zeile (die echte Höhe kennt erst die Anzeige) */
 export const TEXT_ZEILE = 40
 
+/**
+ * Geschätzte Höhe eines Textfelds in Seitenkoordinaten (die echte kennt erst die Anzeige): je Zeile des Texts so viele
+ * Zeilen, wie er bei dieser Breite umbricht (etwa 13 Einheiten je Zeichen), dazu etwas Luft für Listen und Absätze.
+ */
+export function textHoehe(text: string, breite: number): number {
+  const proZeile = Math.max(8, Math.floor(breite / 13))
+  const zeilen = text.split('\n').reduce((n, z) => n + Math.max(1, Math.ceil(z.length / proZeile)), 0)
+  return zeilen * TEXT_ZEILE + 16
+}
+
 export interface PlatzVorher {
   /** Tinte der Seite (SVG) oder null, wenn es noch keine gibt */
   tinte: string | null
@@ -116,7 +126,7 @@ export function fuegePlatzEin(vorher: PlatzVorher, ab: number, um: number): Plat
       return { ...b, y: b.y + um }
     })
     const texte = (s.texte ?? []).map((t) => {
-      const h = TEXT_ZEILE * Math.max(1, t.text.split('\n').length)
+      const h = textHoehe(t.text, t.b)
       if (!darunter(t.y)) {
         unten = Math.max(unten, t.y + h)
         return t

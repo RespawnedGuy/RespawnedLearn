@@ -1,7 +1,7 @@
-// Tafelwerk (Vertrag Lernen 1.13): Tabs anlegen und weglegen, Bausteine hineinlegen oder ablehnen. Ein Tab ist ein
+// Tafelwerk (Vertrag Lernen 1.13, 1.16): Tabs anlegen und weglegen, Bausteine hineinlegen oder ablehnen. Ein Tab ist ein
 // Notizbuch mit `art: tafelwerk`; hineingelegt wird wie beim Einfügen, als Ausschnitt mit ✦-Verweis aufs Original.
 import { useMemo } from 'react'
-import { buchDokument, imTafelwerk, liesNein, neinZeile, pfade, setzeFeld, tafeln, ulid, type Baustein, type Bestand, type Eintrag, type Kopie } from '@rl/kern'
+import { A4, absatzAmAnker, blattFormat, buchDokument, buchSeiteJson, buchSeitenNummern, imTafelwerk, liesBuchSeite, liesNein, liesTinte, neinZeile, pfade, setzeFeld, strichLage, tafeln, textAmEnde, ulid, type Baustein, type Bestand, type BuchText, type Eintrag, type Kopie } from '@rl/kern'
 import { ausschnitt, geraet, melde, useDaten, type Speicher } from '@rl/oberflaeche'
 import { fuegeAnsEnde, verhaeltnisVon } from './kopieren'
 
@@ -37,12 +37,50 @@ export async function kopieVonBaustein(speicher: Speicher, bestand: Bestand, b: 
   return { anhang: b.anhang, seite, bereich: { ...bereich }, marke: id, verhaeltnis }
 }
 
+/**
+ * Textstelle einer Mitschrift ans Ende eines Tabs (Lernen 1.16): als Textfeld mit `anhang` und `marke`, die Abschrift
+ * des Absatzes in `text`. Passt es nicht mehr auf die letzte Seite, oben auf die nächste. Liefert das Rückgängig.
+ */
+export async function textInsTafelwerk(speicher: Speicher, bestand: Bestand, b: Baustein, tab: string): Promise<() => Promise<void>> {
+  const doc = bestand.dokumente.get(b.anhang)
+  const abschrift = (doc && b.marke.anker ? absatzAmAnker(doc.rumpf, b.marke.anker) : null) || b.titel || 'Stelle aus der Mitschrift'
+  const da = buchSeitenNummern(speicher.pfade(), tab)
+  let nr = da[da.length - 1] ?? 1
+  const lage = (n: number) => {
+    const s = liesBuchSeite(speicher.text(pfade.buchSeite(tab, n)))
+    const tinte = speicher.text(pfade.buchTinte(tab, n)) ?? ''
+    return textAmEnde(s.bilder, liesTinte(tinte).map(strichLage), s.texte ?? [], abschrift, blattFormat(tinte))
+  }
+  let ort = lage(nr)
+  if (!ort) {
+    nr += 1
+    ort = lage(nr) ?? textAmEnde([], [], [], '', A4)!
+  }
+  const t: BuchText = { id: `t${ulid().slice(-7).toLowerCase()}`, ...ort, text: abschrift, am: new Date().toISOString(), anhang: b.anhang, marke: b.marke.id }
+  const seite = pfade.buchSeite(tab, nr)
+  await speicher.aendere(seite, (alt) => {
+    const s = liesBuchSeite(alt)
+    return buchSeiteJson({ ...s, texte: [...(s.texte ?? []), t] })
+  })
+  return () =>
+    speicher.aendere(seite, (alt) => {
+      const s = liesBuchSeite(alt)
+      return (s.texte ?? []).some((x) => x.id === t.id) ? buchSeiteJson({ ...s, texte: (s.texte ?? []).filter((x) => x.id !== t.id) }) : alt
+    })
+}
+
 /** Baustein ans Ende eines Tabs legen, mit Meldung und Rückgängig */
 export async function insTafelwerk(speicher: Speicher, bestand: Bestand, b: Baustein, tab: string) {
+  const titel = bestand.dokumente.get(tab)?.titel ?? 'Tafelwerk'
+  if (b.marke.anker !== undefined) {
+    const zurueck = await textInsTafelwerk(speicher, bestand, b, tab)
+    melde(`Steht jetzt in „${titel}“.`, () => void zurueck())
+    return
+  }
   const k = await kopieVonBaustein(speicher, bestand, b)
   if (!k) return
   const { zurueck } = await fuegeAnsEnde(speicher, tab, k)
-  melde(`Steht jetzt in „${bestand.dokumente.get(tab)?.titel ?? 'Tafelwerk'}“.`, () => void zurueck())
+  melde(`Steht jetzt in „${titel}“.`, () => void zurueck())
 }
 
 /** „Nein“: in die Datei dieses Geräts, nur anhängen (Lernen 1.13) */

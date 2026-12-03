@@ -1,17 +1,14 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { eingabeVon, istTafel, tafeln, lesestand, liesBausteinText, liesMarken, markeAn, modulVon, pfade, sichtbareMarken, type Bereich, type Eintrag, type Farbe, type Marke } from '@rl/kern'
-import { PdfAnsicht, Werkzeugleiste, ausschnitt, ZurueckPfeil, ersetzeOrt, haltSichtbar, melde, mitFinger, ortLink, useDaten, type Werkzeug } from '@rl/oberflaeche'
-import { kurzId, naechsteSeite, type Rueckweg } from '@rl/kern'
-import { benenneSkript, karteAusStelle, korrigiereFrage, merkeLesestelle, setzeBereich } from './wissen'
+import { istTafel, tafeln, lesestand, modulVon, type Bereich, type Eintrag, type Farbe } from '@rl/kern'
+import { PdfAnsicht, Werkzeugleiste, ausschnitt, ZurueckPfeil, ersetzeOrt, melde, mitFinger, ortLink, useDaten, type Werkzeug } from '@rl/oberflaeche'
+import { naechsteSeite, type Rueckweg } from '@rl/kern'
+import { benenneSkript, merkeLesestelle } from './wissen'
 import { useLernzeit } from './lernzeitMessen'
 import { useScrollHalten } from './scrollHalten'
 import { SammelnPlan } from './SammelnPlan'
-import { frageVorschlagen, korrigiere } from './ki'
-import { Inhalt } from './Inhalt'
 import { ModulSeite, Start } from './Start'
 import { InhaltKnopf } from './Kapitel'
 import { Mitschrift } from './Mitschrift'
-import { ErklaerFenster } from './Erklaeren'
 import { AnsichtKopf, Trenner, useAnordnung } from './Blaetter'
 import { BuchAnsicht, markierungInsBuch, type BuchSprung, fotosInsBuch, lineaturVon, neuesBuch, setzeBuchLineatur, benenneNotizbuch } from './Buch'
 import { NameFeld } from './NameFeld'
@@ -19,14 +16,11 @@ import { BuchWahl } from './BuchWahl'
 import { BuchAlleinSeite } from './BuchAllein'
 import { hebeAn } from './anheben'
 import { RueckwegKnopf, useRueckwege } from './Rueckweg'
-import { BausteinMenue, karteVon, schwebeLage } from './BausteinMenue'
-import { MarkeRahmen, type Uebernahme } from './MarkeRahmen'
-import { loescheMarkierungMitMeldung, loeseSeitenverweise } from './loeschen'
-import { useEntfLoescht } from './entf'
-import { fuegeEinPerKnopf, kopiere, useKopierTaste, verhaeltnisVon } from './kopieren'
+import { loeseSeitenverweise } from './loeschen'
+import { fuegeEinPerKnopf } from './kopieren'
+import { meldeOffeneSeite, umschaltePinListe } from './pinsDaten'
+import { useSkriptMarkieren } from './SkriptMarkieren'
 import { useAblage } from './ablage'
-
-const FARBE_MARKE: Partial<Record<Farbe, string>> = { wichtig: 'wichtig', ergaenzung: 'ergaenzung' }
 
 /** Ab hier stehen Skript und Blätter nebeneinander und scrollen je für sich (wie `@media (max-width: 900px)` in lernen.css) */
 const BREIT = '(min-width: 901px)'
@@ -97,37 +91,7 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
   // Breiten während des Ziehens am Trenner, gespeichert erst beim Loslassen
   const [entwurf, setEntwurf] = useState<Record<string, number>>({})
   const [seiten, setSeiten] = useState(0)
-  // Gezogenes Rechteck oder angetippte Markierung (`marke`); beides öffnet dasselbe Menü wie im Notizbuch
-  const [auswahl, setAuswahl] = useState<{ seite: number; bereich: Bereich; punkt?: { x: number; y: number }; marke?: Marke } | null>(null)
-  const [modus, setModus] = useState<'wahl' | 'frage' | 'erklaeren'>('wahl')
-  // in der Tinte 0,4 s gehalten: der Rahmen übernimmt den Zeiger; Markierung, die gleich gelöscht wird
-  const [uebernahme, setUebernahme] = useState<Uebernahme | null>(null)
-  const [haltZiel, setHaltZiel] = useState<string | null>(null)
-  const [titel, setTitel] = useState('')
-  // Name und Schlagworte des Bausteins (Vertrag Lernen 1.8), „…“ zeigt die übrigen Wege
-  const [name, setName] = useState('')
-  useEffect(() => {
-    setName(auswahl?.marke ? eingabeVon(liesBausteinText(auswahl.marke.text)) : '')
-  }, [auswahl])
-  // Vorschlag der KI für die Frage einer Lernkarte (null = noch keiner, '' = keiner zu haben)
-  const [vorschlag, setVorschlag] = useState<string | null>(null)
   const [vollbild, setVollbild] = useState(false)
-  // Bearbeiten gehört zum Werkzeug Markieren: Wer wechselt, schließt Rahmen und Menü (der Radierer träfe sonst den Rahmen)
-  useEffect(() => {
-    if (werkzeug !== 'markieren') setAuswahl((a) => (modus === 'erklaeren' ? a : null))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [werkzeug])
-  useEntfLoescht(
-    auswahl?.marke
-      ? () => {
-          const id = auswahl.marke!.id
-          setAuswahl(null)
-          void loescheMarkierungMitMeldung(speicher, bestand.texte, quelle.id, id)
-        }
-      : null
-  )
-  // weggelegte Bausteine zeichnet die App nicht (Lernen 1.11)
-  const marken = sichtbareMarken(liesMarken(bestand.texte.get(pfade.marken('lernen', quelle.id)) ?? ''))
   const modul = modulVon(bestand, quelle.id)
 
   // Skript ausgeblendet (z. B. altes Heft für ein Buch auf Papier): dann keine Seitenzahl, dafür „Skript zeigen“
@@ -141,6 +105,11 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
     return () => clearTimeout(t)
   }, [seite])
   const ziel = skriptZu ? null : { anhang: quelle.id, seite: stabil }
+  // „Diese Seite anpinnen“ (Lernen 1.15) nimmt die Skriptseite unter der Seitenzahl
+  useEffect(() => {
+    meldeOffeneSeite(skriptZu ? null : { quelle: quelle.id, seite, titel: quelle.titel })
+  }, [skriptZu, quelle.id, quelle.titel, seite])
+  useEffect(() => () => meldeOffeneSeite(null), [])
   useLernzeit({ ziel: modul?.id ?? quelle.id, art: 'sammeln', quelle: quelle.id, ...(skriptZu ? {} : { seite: stabil }) })
 
   // Aktives Buch: offen und in den letzten 15 Minuten beschrieben. Dorthin geht jede neue Markierung als Ausschnitt.
@@ -159,6 +128,13 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
     await markierungInsBuch(speicher, a.id, a.nr, { anhang: quelle.id, ...m }, src)
     melde(`Steht auch in „${bestand.dokumente.get(a.id)?.titel ?? 'Notizbuch'}“.`)
   }
+  const markieren = useSkriptMarkieren({
+    quelle,
+    werkzeug,
+    farbe,
+    nachNeuerMarke: (m) => void markierungAuchInsBuch(m),
+    bausteinTitel: 'Baustein: findet sich in allen Skripten wieder; ist ein Notizbuch aktiv, steht die Stelle auch dort'
+  })
 
   // Rückweg: „✎ n“ auf der Skriptseite öffnet die Stelle im Buch
   const wege = useRueckwege(quelle.id)
@@ -245,17 +221,6 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
     void document.documentElement.requestFullscreen?.().catch(() => {})
   }
 
-  // Lernkarte: sobald die Frage gefragt ist, schlägt die KI eine vor (im Hintergrund, Tippen geht weiter)
-  const bereich = auswahl?.bereich
-  const auswahlSeite = auswahl?.seite ?? seite
-  useEffect(() => {
-    setVorschlag(null)
-    if (modus !== 'frage' || !bereich) return
-    const ab = new AbortController()
-    void frageVorschlagen(speicher, quelle, auswahlSeite, bereich, ab.signal).then((f) => !ab.signal.aborted && setVorschlag(f ?? ''))
-    return () => ab.abort()
-  }, [modus, bereich, speicher, quelle, auswahlSeite])
-
   // Wohin Bilder gehen: ins erste offene Notizbuch; gibt es keins, entsteht eins zu diesem Skript
   const buchFuerBild = async (): Promise<string> => {
     const da = ansichten.zielBuch((id) => istTafel(bestand.dokumente.get(id)))
@@ -264,21 +229,6 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
     ansichten.zeigeBuch(id)
     return id
   }
-
-  // Kopieren (Lernen 1.12): die Stelle in die Ablage, eingefügt wird im Notizbuch an der angetippten Stelle. Eine neue
-  // Stelle wird dabei als Baustein gemerkt, sonst hätte die ✦-Marke im Buch nichts, worauf sie zeigt.
-  const kopieren = async () => {
-    if (!auswahl) return
-    const { seite: s, bereich, marke: alt } = auswahl
-    const markeId = alt?.id ?? kurzId()
-    if (!alt || eingabeVon(liesBausteinText(alt.text)) !== name.trim())
-      await karteAusStelle(speicher, { quelle, seite: s, bereich, art: 'nur', titel: 'Stelle', farbe: FARBE_MARKE[farbe] ?? null, markeId, name })
-    const src = await ausschnitt(speicher, String(quelle.felder.datei ?? ''), s, bereich, 600)
-    kopiere({ anhang: quelle.id, seite: s, bereich, marke: markeId, verhaeltnis: src ? await verhaeltnisVon(src) : bereich.h / bereich.b })
-    setAuswahl(null)
-    setModus('wahl')
-  }
-  useKopierTaste(auswahl && modus === 'wahl' ? () => void kopieren() : null)
 
   // Bild aus der Zwischenablage (Screenshot, Strg+V) aufs erste offene Blatt
   useEffect(() => {
@@ -293,137 +243,26 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
     return () => removeEventListener('paste', einfuegen)
   })
 
-  const fertig = async (art: 'frage' | 'nur') => {
-    if (!auswahl) return
-    const eigen = titel.trim()
-    const text = eigen || (art === 'frage' ? vorschlag || 'Was steht hier?' : 'Stelle')
-    const alt = auswahl.marke
-    // Unverändert wieder zugemacht: nichts schreiben
-    if (art === 'nur' && alt && eingabeVon(liesBausteinText(alt.text)) === name.trim()) return setAuswahl(null)
-    const markeId = alt?.id ?? kurzId()
-    const id = await karteAusStelle(speicher, { quelle, seite: auswahl.seite, bereich: auswahl.bereich, art, titel: text, farbe: FARBE_MARKE[farbe] ?? null, markeId, name })
-    if (art === 'nur') melde(name.trim() ? 'Baustein gemerkt' : 'Baustein gemerkt, der Name fehlt noch (Nutzen › Offen)')
-    if (art === 'frage') melde('Lernkarte angelegt')
-    if (!alt) void markierungAuchInsBuch({ seite: auswahl.seite, bereich: auswahl.bereich, marke: markeId })
-    // Selbst getippte Fragen: Schreibfehler nachträglich korrigieren, die Karte ist schon da
-    if (art === 'frage' && eigen && eigen !== vorschlag) void korrigiere(speicher, eigen).then((neu) => {
-        if (neu) void korrigiereFrage(speicher, id, eigen, neu)
-      })
-    setAuswahl(null)
-    setTitel('')
-    setModus('wahl')
-  }
-
   const skript = (
       <PdfAnsicht
         app="lernen"
         anhangId={quelle.id}
         pfad={String(quelle.felder.datei ?? '')}
-        marken={marken}
+        marken={markieren.marken}
         werkzeug={werkzeug}
         farbe={farbe}
         springeZu={sprung}
         onSeite={sichtbar}
         scrollFlaeche={breit ? skriptFlaeche : null}
         onSeiten={setSeiten}
-        gewaehlt={auswahl?.marke?.id ?? null}
-        haltZiel={haltZiel}
-        treffen={{
-          // gleich wie im Notizbuch (Buch.tsx): Markieren öffnet, hält und verschiebt, der Radierer löscht durch Halten
-          treffer: (nr, p) => {
-            const t = markeAn(marken.filter((m) => m.seite === nr), p)
-            if (!t && auswahl?.marke) setAuswahl(null)
-            return t ? { art: 'marke', id: t.marke.id } : null
-          },
-          onTippen: (nr, t, punkt) => {
-            const m = marken.find((x) => x.id === t.id)
-            if (!m) return
-            setUebernahme(null)
-            setAuswahl({ seite: nr, bereich: m.bereich, marke: m, punkt })
-            setModus('wahl')
-          },
-          onAnheben: (nr, t, zeiger) => {
-            const m = marken.find((x) => x.id === t.id)
-            if (!m) return
-            setAuswahl({ seite: nr, bereich: m.bereich, marke: m })
-            setModus('wahl')
-            setUebernahme(zeiger)
-          },
-          onLoeschen: (_nr, t) => {
-            if (auswahl?.marke?.id === t.id) setAuswahl(null)
-            void loescheMarkierungMitMeldung(speicher, bestand.texte, quelle.id, t.id)
-          },
-          onHaltZiel: (t) => setHaltZiel(t?.id ?? null)
-        }}
-        onRechteck={(nr, bereich, punkt) => {
-          setAuswahl({ seite: nr, bereich, punkt })
-          setModus('wahl')
-        }}
+        gewaehlt={markieren.gewaehlt}
+        haltZiel={markieren.haltZiel}
+        treffen={markieren.treffen}
+        onRechteck={markieren.onRechteck}
         zusatz={(nr) => (
           <>
           {wege.get(nr) && <RueckwegKnopf wege={wege.get(nr)!} onOeffne={oeffneStelle} onLoesen={(w) => void loeseSeitenverweise(speicher, w.buch, w.nr, { anhang: quelle.id, seite: nr })} />}
-          {auswahl?.seite === nr && (
-            <>
-              {auswahl.marke && (
-                <MarkeRahmen
-                  bereich={auswahl.bereich}
-                  farbe={auswahl.marke.farbe}
-                  uebernimm={uebernahme}
-                  onFertig={(neu) => {
-                    const m = auswahl.marke!
-                    setAuswahl({ ...auswahl, bereich: neu, punkt: undefined, marke: { ...m, bereich: neu } })
-                    void setzeBereich(speicher, quelle.id, m.id, neu)
-                  }}
-                />
-              )}
-              {!auswahl.marke && <div className="auswahl" style={{ left: `${auswahl.bereich.x * 100}%`, top: `${auswahl.bereich.y * 100}%`, width: `${auswahl.bereich.b * 100}%`, height: `${auswahl.bereich.h * 100}%` }} />}
-              <div className="schwebe" style={schwebeLage(auswahl.bereich, auswahl.punkt)} ref={haltSichtbar}>
-                {modus === 'wahl' && (
-                  <BausteinMenue
-                    name={name}
-                    onName={setName}
-                    onBaustein={() => void fertig('nur')}
-                    onLernkarte={() => setModus('frage')}
-                    onAbbrechen={() => setAuswahl(null)}
-                    zurKarte={karteVon(auswahl.marke)}
-                    bausteinTitel="Baustein: findet sich in allen Skripten wieder; ist ein Notizbuch aktiv, steht die Stelle auch dort"
-                    onErklaeren={auswahl.marke ? undefined : () => setModus('erklaeren')}
-                    onKopieren={() => void kopieren()}
-                  />
-                )}
-                {modus === 'frage' && (
-                  <>
-                    <input
-                      className="eingabe frage-eingabe"
-                      autoFocus
-                      placeholder="Frage (die Stelle ist die Antwort)"
-                      value={titel}
-                      onChange={(e) => setTitel(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') void fertig(modus)
-                        if (e.key === 'Escape') setAuswahl(null)
-                      }}
-                    />
-                    {modus === 'frage' && vorschlag === null && <div className="klein-leise">KI sucht eine passende Frage …</div>}
-                    {modus === 'frage' && vorschlag && vorschlag !== titel.trim() && (
-                      <button type="button" className="ki-vorschlag" onClick={() => setTitel(vorschlag)} title="Vorschlag übernehmen">
-                        <span className="klein-leise">Vorschlag (tippen zum Übernehmen)</span>
-                        <Inhalt text={vorschlag} />
-                      </button>
-                    )}
-                    <div className="reihe">
-                      <button type="button" className="knopf haupt klein" onClick={() => void fertig(modus)}>
-                        Anlegen
-                      </button>
-                      <button type="button" className="knopf still klein" onClick={() => setModus('wahl')}>
-                        Zurück
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </>
-          )}
+          {markieren.anSeite(nr)}
           </>
         )}
       />
@@ -451,6 +290,7 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
           onFarbe={setFarbe}
           onBilder={(d) => void buchFuerBild().then((id) => fotosInsBuch(speicher, id, d))}
           onEinfuegen={ablage && offeneBuecher.length ? () => void fuegeEinPerKnopf(speicher, offeneBuecher, ablage) : undefined}
+          onPins={umschaltePinListe}
         />
         <span className="plan-luecke" />
         {skriptZu ? (
@@ -553,20 +393,7 @@ function Uebungsplatz({ quelle, seite: sprungSeite }: { quelle: Eintrag; seite: 
           </button>
         </div>
       )}
-      {auswahl && modus === 'erklaeren' && (
-        <ErklaerFenster
-          quelle={quelle}
-          seite={auswahl.seite}
-          bereich={auswahl.bereich}
-          farbe={FARBE_MARKE[farbe] ?? null}
-          onMarke={(marke) => void markierungAuchInsBuch({ seite: auswahl.seite, bereich: auswahl.bereich, marke })}
-          onZu={(behalten) => {
-            // ohne Behalten bleibt die Auswahl stehen, um daraus doch noch eine Karte zu machen
-            if (behalten) setAuswahl(null)
-            setModus('wahl')
-          }}
-        />
-      )}
+      {markieren.fenster}
     </div>
   )
 }

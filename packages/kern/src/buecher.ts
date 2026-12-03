@@ -43,9 +43,12 @@ export interface BuchText {
   x: number
   y: number
   b: number
-  /** Markdown mit Formeln, nie leer */
+  /** Markdown mit Formeln, nie leer; bei einem Textfeld aus einer Mitschrift die Abschrift vom Einfügen */
   text: string
   am?: string
+  /** aus einer Mitschrift (ab Lernen 1.16): ID der Mitschrift und der Markierungszeile mit der Blockkennung */
+  anhang?: string
+  marke?: string
 }
 
 export interface BuchSeite {
@@ -86,6 +89,10 @@ export function liesBuchSeite(text: string | null | undefined): BuchSeite {
     if (!t || typeof t.id !== 'string' || typeof t.text !== 'string' || !t.text.trim() || !zahl(t.x) || !zahl(t.y) || !zahl(t.b)) continue
     const x: BuchText = { id: t.id, x: t.x, y: Math.max(0, t.y), b: Math.max(TEXT_MIN_BREITE, t.b), text: t.text }
     if (typeof t.am === 'string') x.am = t.am
+    if (typeof t.anhang === 'string' && typeof t.marke === 'string') {
+      x.anhang = t.anhang
+      x.marke = t.marke
+    }
     gelesen.push(x)
   }
   if (gelesen.length) out.texte = gelesen

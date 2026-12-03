@@ -14,11 +14,14 @@ export function loeschwirkung(m: Pick<Marke, 'text'>, imBuch: boolean): Loeschwi
 
 const BUCHSEITE = /^lernen\/buecher\/[^/]+\/S\d{3}\.json$/
 
-/** Zeigt eine ✦-Marke irgendeines Notizbuchs auf diese Markierung? */
+/** Zeigt eine ✦-Marke (oder ein Textfeld aus der Mitschrift) irgendeines Notizbuchs auf diese Markierung? */
 export function markeImBuch(texte: ReadonlyMap<string, string>, anhang: string, markeId: string): boolean {
   for (const [pfad, text] of texte) {
     if (!BUCHSEITE.test(pfad) || !text.includes(markeId)) continue
-    if (liesBuchSeite(text).verweise.some((v) => v.marke === markeId && v.anhang === anhang)) return true
+    const seite = liesBuchSeite(text)
+    if (seite.verweise.some((v) => v.marke === markeId && v.anhang === anhang)) return true
+    // Textfeld aus einer Mitschrift (Lernen 1.16) zählt wie ein ✦-Verweis
+    if ((seite.texte ?? []).some((t) => t.marke === markeId && t.anhang === anhang)) return true
   }
   return false
 }
