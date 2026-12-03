@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Eintrag, Note } from '@rl/kern'
 import { ortLink, useDaten } from '@rl/oberflaeche'
-import { Abrufflaeche, KiRueckmeldung, useAbruf, type Abruf } from './Abruf'
+import { AbrufMitLoesung, KiRueckmeldung, useAbruf, type Abruf } from './Abruf'
 import { Formeltext, Inhalt } from './Inhalt'
 import { Bearbeiten } from './Bearbeiten'
 import { Eintraege } from './Eintraege'
@@ -133,12 +133,7 @@ export function Lernen({ ort }: { ort: string[] }) {
             ))}
           </div>
         )}
-        <KartenAbruf key={i} frage={frage} antwort={antwort} offen={offen} />
-        {offen && !bearbeiten && (
-          <div className="antwort">
-            <Inhalt text={antwort} />
-          </div>
-        )}
+        <KartenAbruf key={i} frage={frage} antwort={antwort} offen={offen} bearbeiten={bearbeiten} />
         {offen && !bearbeiten && neu && <MitschriftLink e={neu} />}
         {!offen ? (
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -169,13 +164,16 @@ export function Lernen({ ort }: { ort: string[] }) {
   )
 }
 
-/** Schreibfläche einer Lernkarte; die KI-Rückmeldung nur, wenn die Antwort Text hat (nicht nur ein Ausschnitt als Bild) */
-function KartenAbruf({ frage, antwort, offen }: { frage: string; antwort: string; offen: boolean }) {
+/**
+ * Schreibfläche einer Lernkarte, nach dem Aufdecken neben der Lösung; die KI-Rückmeldung nur, wenn die Antwort Text
+ * hat (nicht nur ein Ausschnitt als Bild)
+ */
+export function KartenAbruf({ frage, antwort, offen, bearbeiten }: { frage: string; antwort: string; offen: boolean; bearbeiten?: boolean }) {
   const abruf: Abruf = useAbruf()
   const mitText = antwort.replace(/!?\[\[[^\]]*\]\]/g, '').trim().length >= 15
   return (
     <>
-      {!offen && <Abrufflaeche abruf={abruf} />}
+      <AbrufMitLoesung abruf={abruf} offen={offen} loesung={bearbeiten ? null : <Inhalt text={antwort} />} />
       {mitText && <KiRueckmeldung abruf={abruf} art="karte" frage={frage} muster={antwort} fest={offen} />}
     </>
   )

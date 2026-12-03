@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fragenStand, hilfeStufen, kapitelOhneFragen, kuerzeOhneFormelbruch, lesestand, loesungsweg, merkeFrage, neuesDokument, offeneFragen, pfade, ulid, zeitstempel, type OffeneFrage, type Wert } from '@rl/kern'
 import { geraet, ortLink, useDaten, type Speicher } from '@rl/oberflaeche'
-import { Abrufflaeche, KiRueckmeldung, useAbruf } from './Abruf'
+import { AbrufMitLoesung, KiRueckmeldung, useAbruf } from './Abruf'
 import { Inhalt } from './Inhalt'
 import { aktiverZugang, useKiZugang } from './kianbieter/zugang'
 import { kapitelfragenJetzt, kapitelfragenLaufen } from './fragenWerkzeug'
@@ -230,13 +230,14 @@ function FrageInhalt({ q, offen, stufe, setStufe }: { q: OffeneFrage; offen: boo
   const schritte = gezeigt.filter((h) => h.art !== 'tipp')
   return (
     <>
-      {(!offen || rechnen) && (
-        <Abrufflaeche
-          abruf={abruf}
-          format={rechnen ? 0.6 : 0.32}
-          hinweis={rechnen ? 'Rechne auf dem Blatt. Hilfe gibt es in Stufen, nur so viel wie du brauchst.' : q.art === 'sokratisch' ? 'Denk laut auf dem Blatt: Was spricht dafür, was dagegen?' : 'Erst aus dem Gedächtnis antworten, in eigenen Worten.'}
-        />
-      )}
+      {/* Rechenaufgaben: das Blatt bleibt beschreibbar, das Ergebnis steht darunter (wie bisher) */}
+      <AbrufMitLoesung
+        abruf={abruf}
+        offen={offen && !rechnen}
+        loesung={<Inhalt text={q.antwort} />}
+        format={rechnen ? 0.6 : 0.32}
+        hinweis={rechnen ? 'Rechne auf dem Blatt. Hilfe gibt es in Stufen, nur so viel wie du brauchst.' : q.art === 'sokratisch' ? 'Denk laut auf dem Blatt: Was spricht dafür, was dagegen?' : 'Erst aus dem Gedächtnis antworten, in eigenen Worten.'}
+      />
       <KiRueckmeldung
         abruf={abruf}
         art={q.art}
@@ -274,9 +275,9 @@ function FrageInhalt({ q, offen, stufe, setStufe }: { q: OffeneFrage; offen: boo
             ))}
         </div>
       )}
-      {offen && (
+      {offen && rechnen && (
         <div className="antwort">
-          {rechnen ? <Inhalt text={`Ergebnis: ${q.antwort}`} /> : <Inhalt text={q.antwort} />}
+          <Inhalt text={`Ergebnis: ${q.antwort}`} />
         </div>
       )}
       {rechnen && q.wege && (offen || (stufe > 0 && stufe >= stufen.length)) && <p className="klein-leise">Andere Wege: {q.wege}</p>}

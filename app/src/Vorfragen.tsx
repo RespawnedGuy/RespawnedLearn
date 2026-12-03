@@ -3,7 +3,7 @@ import { heute, lesestand, liesVorfragen, pfade, type Vorfragen as VorfragenDate
 import { ortLink, useDaten, type Speicher } from '@rl/oberflaeche'
 import { vorfragenJetzt } from './fragenWerkzeug'
 import { fehlerText } from './ki'
-import { Abrufflaeche, useAbruf } from './Abruf'
+import { AbrufMitLoesung, useAbruf } from './Abruf'
 import { Inhalt } from './Inhalt'
 
 // Vorfragen vor dem Lernen (Vertrag 5.8): Raten, bevor man liest, verbessert das Behalten des Stoffs, auch wenn
@@ -166,12 +166,7 @@ export function Vorfragen() {
         <div className="frage">
           <Inhalt text={q.frage} />
         </div>
-        {!offen && <Abrufflaeche key={i} abruf={abruf} hinweis="Rate, bevor du liest. Auch eine falsche Vermutung hilft dir beim Lesen." />}
-        {offen && (
-          <div className="antwort">
-            <Inhalt text={q.antwort} />
-          </div>
-        )}
+        <AbrufMitLoesung key={i} abruf={abruf} offen={offen} loesung={<Inhalt text={q.antwort} />} hinweis="Rate, bevor du liest. Auch eine falsche Vermutung hilft dir beim Lesen." />
         <div className="klein-leise">
           {buch?.kapitel ? `${buch.kapitel} · ` : ''}
           <a href={ortLink('sammeln', q.anhang, q.seite)}>
