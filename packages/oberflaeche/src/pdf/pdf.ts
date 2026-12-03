@@ -57,6 +57,30 @@ export function zeichneText(doc: PdfDokument, nr: number, ebene: HTMLElement, br
   }
 }
 
+/** Seitenzahl eines schon geladenen Dokuments; lädt selbst nichts */
+export function offeneSeitenzahl(pfad: string): Promise<number> | undefined {
+  return dokumente.get(pfad)?.then((d) => d?.numPages ?? 0)
+}
+
+// Ein Worker für alle Zählungen: Ohne eigenen Worker legt pdf.js je Dokument einen an, und `destroy()` beendet ihn
+// wieder; das kostete beim Nachmessen mehr Speicher, als es sparte.
+let zaehlWorker: InstanceType<typeof import('pdfjs-dist').PDFWorker> | undefined
+
+/** Lädt ein PDF nur zum Zählen der Seiten und gibt es sofort wieder frei (es kommt nicht in den Vorrat oben) */
+export async function zaehleUndFreigeben(speicher: Speicher, pfad: string): Promise<number> {
+  const blob = await speicher.binaer(pfad)
+  if (!blob) return 0
+  const m = await pdfjs()
+  zaehlWorker ??= new m.PDFWorker()
+  // Freigeben über die Ladeaufgabe: `PDFDocumentProxy` hat in pdf.js 6 kein `destroy()` mehr
+  const aufgabe = m.getDocument({ ...PDF_LADEN, worker: zaehlWorker, data: new Uint8Array(await blob.arrayBuffer()) })
+  try {
+    return (await aufgabe.promise).numPages
+  } finally {
+    await aufgabe.destroy()
+  }
+}
+
 export function ladePdf(speicher: Speicher, pfad: string): Promise<PdfDokument | null> {
   let p = dokumente.get(pfad)
   if (!p) {

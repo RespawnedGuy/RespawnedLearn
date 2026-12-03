@@ -14,7 +14,8 @@ import {
   type Kapitel
 } from '@rl/kern'
 import type { Speicher } from '../daten/speicher'
-import { ladePdf, type PdfDokument } from './pdf'
+import { ladePdf, offeneSeitenzahl, zaehleUndFreigeben, type PdfDokument } from './pdf'
+import { merklisteImBrowser, seitenzahlMitMerken } from './seitenzahl'
 
 const MAX_EBENE = 4
 const MAX_KAPITEL = 600
@@ -158,7 +159,20 @@ export async function seitenText(speicher: Speicher, pfad: string, von: number, 
   return { seiten: doc.numPages, texte }
 }
 
-/** Seitenzahl eines PDFs (0, wenn es fehlt) */
-export async function seitenzahl(speicher: Speicher, pfad: string): Promise<number> {
-  return (await ladePdf(speicher, pfad))?.numPages ?? 0
+const zaehler = new WeakMap<Speicher, (pfad: string) => Promise<number>>()
+
+/**
+ * Seitenzahl eines PDFs (0, wenn es fehlt), ohne das Dokument zu behalten: je Gerät gemerkt, sonst eins nach dem
+ * anderen gezählt (seitenzahl.ts). Wer die Seiten danach ohnehin braucht, nimmt `ladePdf`.
+ */
+export function seitenzahl(speicher: Speicher, pfad: string): Promise<number> {
+  let f = zaehler.get(speicher)
+  if (!f) {
+    f = seitenzahlMitMerken(
+      { groesse: (p) => speicher.groesse(p), offen: offeneSeitenzahl, zaehle: (p) => zaehleUndFreigeben(speicher, p) },
+      merklisteImBrowser
+    )
+    zaehler.set(speicher, f)
+  }
+  return f(pfad)
 }
