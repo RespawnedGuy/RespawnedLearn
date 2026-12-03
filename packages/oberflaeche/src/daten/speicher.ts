@@ -173,6 +173,11 @@ export class Speicher {
     return this.texte.get(pfad)?.text
   }
 
+  /** Größe der Datei laut letzter Dateiliste (auch Binärdateien), undefined = unbekannt */
+  groesse(pfad: string): number | undefined {
+    return this.staende.get(pfad)?.groesse
+  }
+
   /** Pfade aller Dateien im Ordner und der noch nicht geschriebenen (auch Binärdateien) */
   pfade(): string[] {
     const s = new Set(this.staende.keys())
