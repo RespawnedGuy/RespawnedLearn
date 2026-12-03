@@ -47,6 +47,7 @@ export function initSkript({ konflikt = true, plattform = 'windows', ordner = "'
           case 'dateien': return [...platte].map(([pfad, d]) => ({ pfad, groesse: d.inhalt.length, geaendert: d.geaendert })).sort((a,b)=>a.pfad.localeCompare(b.pfad));
           case 'texte_lesen': return args.pfade.filter(p => platte.has(p)).map(p => { const d = platte.get(p); return { pfad: p, groesse: d.inhalt.length, geaendert: d.geaendert, stempel: stempel(p), text: dec.decode(d.inhalt) } });
           case 'datei_lesen': { const d = platte.get(args.pfad); if (!d) throw args.pfad + ': nicht gefunden'; return d.inhalt.slice().buffer }
+          case 'datei_teil': { const d = platte.get(args.pfad); if (!d) throw args.pfad + ': nicht gefunden'; if (args.laenge > 8 * 1024 * 1024) throw 'höchstens 8 MB'; return d.inhalt.slice(args.ab, args.ab + args.laenge).buffer }
           case 'datei_schreiben_wenn': {
             const pfad = decodeURIComponent(opts.headers.pfad); const erw = opts.headers.erwartet ?? null;
             if (stempel(pfad) !== erw) return { art: 'geaendert' };
