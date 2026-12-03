@@ -428,6 +428,17 @@ export class Speicher {
     }
   }
 
+  /** Kann die Ablage Stücke lesen (dann lädt pdf.js große PDFs nur in den Bereichen, die es braucht)? */
+  kannTeile(): boolean {
+    return typeof this.ablage.leseTeil === 'function'
+  }
+
+  /** Ein Stück einer Binärdatei (höchstens `MAX_TEIL` Bytes); nur wenn `kannTeile()` */
+  teil(pfad: string, ab: number, laenge: number): Promise<Uint8Array> {
+    if (!this.ablage.leseTeil) return Promise.reject(new Error('Die Ablage liest keine Stücke'))
+    return this.ablage.leseTeil(pfad, ab, laenge)
+  }
+
   /** Die Kopie ersetzt das Original; danach verschwindet die Kopie */
   async uebernehmeKonflikt(kopie: string): Promise<void> {
     const original = (this.kopien().get(kopie) ?? this.kopienJetzt().get(kopie))?.original

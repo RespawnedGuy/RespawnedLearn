@@ -3,6 +3,7 @@
 // eine Ablage im Arbeitsspeicher (ablageImSpeicher.ts).
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { liesInStuecken } from './stuecke'
 
 export interface OrdnerStand {
   ordner: string | null
@@ -45,6 +46,8 @@ export interface Ablage {
   dateien(): Promise<OrdnerEintrag[]>
   texteLesen(pfade: string[]): Promise<TextDatei[]>
   leseDatei(pfad: string): Promise<Uint8Array>
+  /** Ein Stück der Datei (höchstens `MAX_TEIL` Bytes); fehlt, wo es keine Grenze gibt (Zugang übers Netz) */
+  leseTeil?(pfad: string, ab: number, laenge: number): Promise<Uint8Array>
   /** Schreibt nur, wenn die Datei noch den Stand `erwartet` hat (null = darf noch nicht existieren) */
   schreibeWenn(pfad: string, inhalt: Uint8Array | string, erwartet: string | null): Promise<Geschrieben>
   /** Löscht eine Konfliktkopie von `original`; andere Dateien lehnt die Ablage ab (`loeschbareKopie` in kern) */
@@ -78,13 +81,17 @@ export function beobachteUmzug(f: (fertig: number, gesamt: number) => void): Pro
 
 const bytes = (inhalt: Uint8Array | string) => (typeof inhalt === 'string' ? new TextEncoder().encode(inhalt) : inhalt)
 
+const teil = async (pfad: string, ab: number, laenge: number) => new Uint8Array(await invoke<ArrayBuffer>('datei_teil', { pfad, ab, laenge }))
+
 /** Der echte Ordner über Tauri */
 export async function tauriAblage(): Promise<Ablage> {
   const { plattform } = await ordnerStand()
   return {
     dateien: () => invoke<OrdnerEintrag[]>('dateien'),
     texteLesen: (pfade) => (pfade.length ? invoke<TextDatei[]>('texte_lesen', { pfade }) : Promise.resolve([])),
-    leseDatei: async (pfad) => new Uint8Array(await invoke<ArrayBuffer>('datei_lesen', { pfad })),
+    // Immer in Stücken: Unter Android verträgt keine Antwort mehr als den Java-Speicher der App (stuecke.ts)
+    leseDatei: (pfad) => liesInStuecken((ab, laenge) => teil(pfad, ab, laenge)),
+    leseTeil: teil,
     schreibeWenn: (pfad, inhalt, erwartet) =>
       invoke<Geschrieben>('datei_schreiben_wenn', bytes(inhalt), {
         headers: { pfad: encodeURIComponent(pfad), ...(erwartet === null ? {} : { erwartet }) }

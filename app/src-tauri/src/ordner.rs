@@ -52,6 +52,25 @@ pub fn lesen(wurzel: &Path, rel: &str) -> Result<Vec<u8>, String> {
     fs::read(&p).map_err(|e| format!("{rel}: {e}"))
 }
 
+/// Größtes Stück, das `lesen_teil` liefert. Unter Android läuft jede Antwort an die Oberfläche als `byte[]` durch den
+/// Java-Speicher der App (wry: `RustWebViewClient.shouldInterceptRequest`), der dort auf 256 MB begrenzt ist. Ein PDF
+/// mit 316 MB in einem Stück beendete die App mit `OutOfMemoryError` (Pixel 10, 2026-12-03).
+pub const MAX_TEIL: u64 = 8 * 1024 * 1024;
+
+/// Liest höchstens `laenge` Bytes ab `ab` (nie mehr als `MAX_TEIL`); hinter dem Ende kommt weniger oder nichts
+pub fn lesen_teil(wurzel: &Path, rel: &str, ab: u64, laenge: u64) -> Result<Vec<u8>, String> {
+    use std::io::{Read, Seek, SeekFrom};
+    if laenge > MAX_TEIL {
+        return Err(format!("{rel}: höchstens {MAX_TEIL} Bytes auf einmal"));
+    }
+    let p = sicherer_pfad(wurzel, rel)?;
+    let mut f = fs::File::open(&p).map_err(|e| format!("{rel}: {e}"))?;
+    f.seek(SeekFrom::Start(ab)).map_err(|e| format!("{rel}: {e}"))?;
+    let mut out = Vec::with_capacity(laenge as usize);
+    f.take(laenge).read_to_end(&mut out).map_err(|e| format!("{rel}: {e}"))?;
+    Ok(out)
+}
+
 /// Schreibt eine Datei vollständig oder gar nicht: erst in eine Nachbardatei, dann umbenennen. So sieht Syncthing nie
 /// eine halb geschriebene Datei. Die Nachbardatei hat die Form von Syncthings Zwischendateien, die Syncthing von sich aus
 /// nicht abgleicht, aber einen eigenen Zusatz (`zwischenname`), und wird neu angelegt, nie eine vorhandene geöffnet.
@@ -318,6 +337,38 @@ mod tests {
         assert!(ist_zwischendatei(&zwischenname("m.md")));
         assert_ne!(zwischenname("m.md"), zwischenname("m.md"));
         assert_ne!(zwischenname("m.md"), ".syncthing.m.md.tmp");
+    }
+
+    #[test]
+    fn teil_lesen_anfang_mitte_ende_und_dahinter() {
+        let d = ordner();
+        let inhalt: Vec<u8> = (0..1000u32).map(|i| (i % 251) as u8).collect();
+        schreiben(d.path(), "anhaenge/s.pdf", &inhalt).unwrap();
+        assert_eq!(lesen_teil(d.path(), "anhaenge/s.pdf", 0, 10).unwrap(), &inhalt[..10]);
+        assert_eq!(lesen_teil(d.path(), "anhaenge/s.pdf", 500, 100).unwrap(), &inhalt[500..600]);
+        assert_eq!(lesen_teil(d.path(), "anhaenge/s.pdf", 990, 100).unwrap(), &inhalt[990..]);
+        assert!(lesen_teil(d.path(), "anhaenge/s.pdf", 5000, 10).unwrap().is_empty());
+        // Stücke wieder zusammengesetzt ergeben byte-genau die Datei
+        let mut ganz = Vec::new();
+        for ab in (0..1000).step_by(300) {
+            ganz.extend(lesen_teil(d.path(), "anhaenge/s.pdf", ab, 300).unwrap());
+        }
+        assert_eq!(ganz, inhalt);
+    }
+
+    #[test]
+    fn teil_hoechstens_acht_mb_und_nur_im_datenordner() {
+        let d = ordner();
+        schreiben(d.path(), "anhaenge/s.pdf", b"%PDF").unwrap();
+        assert!(lesen_teil(d.path(), "anhaenge/s.pdf", 0, MAX_TEIL).is_ok());
+        assert!(lesen_teil(d.path(), "anhaenge/s.pdf", 0, MAX_TEIL + 1).is_err());
+        for rel in ["../x.pdf", "/etc/passwd", "", "anhaenge\\s.pdf"] {
+            assert!(lesen_teil(d.path(), rel, 0, 4).is_err(), "{rel}");
+        }
+        let draussen = tempfile::tempdir().unwrap();
+        fs::write(draussen.path().join("geheim.pdf"), b"fremd").unwrap();
+        std::os::unix::fs::symlink(draussen.path().join("geheim.pdf"), d.path().join("anhaenge/link.pdf")).unwrap();
+        assert!(lesen_teil(d.path(), "anhaenge/link.pdf", 0, 4).is_err());
     }
 
     #[test]

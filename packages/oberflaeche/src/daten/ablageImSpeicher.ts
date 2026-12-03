@@ -1,6 +1,7 @@
 // Ein Datenordner im Arbeitsspeicher: für Tests (mehrere Geräte auf einer Platte, Syncthing nachgestellt) und für
 // `npm run dev` im Browser, wo es keinen echten Ordner gibt. Verhält sich wie die Rust-Befehle in ordner.rs.
 import { loeschbareKopie } from '@rl/kern'
+import { MAX_TEIL } from './stuecke'
 import type { Ablage, Geschrieben, OrdnerEintrag, TextDatei } from './ordner'
 
 interface Datei {
@@ -67,6 +68,12 @@ export function ablageImSpeicher(platte = new Platte(), o: { stumm?: boolean; ab
       const d = platte.dateien.get(pfad)
       if (!d) throw new Error(`${pfad}: nicht gefunden`)
       return d.inhalt
+    },
+    async leseTeil(pfad, ab, laenge) {
+      const d = platte.dateien.get(pfad)
+      if (!d) throw new Error(`${pfad}: nicht gefunden`)
+      if (laenge > MAX_TEIL) throw new Error(`${pfad}: höchstens ${MAX_TEIL} Bytes auf einmal`)
+      return d.inhalt.slice(ab, ab + laenge)
     },
     async schreibeWenn(pfad, inhalt, erwartet): Promise<Geschrieben> {
       if (platte.stempel(pfad) !== erwartet) return { art: 'geaendert' }

@@ -4,6 +4,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Bereich } from '@rl/kern'
 import type { Speicher } from '../daten/speicher'
 import { PDF_LADEN } from './sicher'
+import { MAX_TEIL, teileAuf } from '../daten/stuecke'
 
 export type PdfDokument = PDFDocumentProxy
 
@@ -57,6 +58,35 @@ export function zeichneText(doc: PdfDokument, nr: number, ebene: HTMLElement, br
   }
 }
 
+/** Ab dieser Größe lädt pdf.js ein PDF in Bereichen statt ganz (wenn die Ablage Stücke lesen kann) */
+export const GROSSES_PDF = 16 * 1024 * 1024
+
+type PdfJs = typeof import('pdfjs-dist')
+
+/**
+ * Ladeaufgabe für ein PDF; null, wenn die Datei fehlt. Große PDFs holt pdf.js über `PDFDataRangeTransport` nur in den
+ * Bereichen, die es braucht (Verzeichnis am Ende, die gezeigten Seiten), jeder Aufruf höchstens `MAX_TEIL` Bytes. Ein
+ * Skript mit 316 MB in einem Stück beendete die App unter Android (daten/stuecke.ts).
+ */
+async function ladeAufgabe(m: PdfJs, speicher: Speicher, pfad: string, extra: { worker?: InstanceType<PdfJs['PDFWorker']> } = {}) {
+  const groesse = speicher.groesse(pfad)
+  if (groesse !== undefined && groesse > GROSSES_PDF && speicher.kannTeile()) {
+    class Bereiche extends m.PDFDataRangeTransport {
+      requestDataRange(begin: number, end: number) {
+        void (async () => {
+          for (const [a, b] of teileAuf(begin, end, MAX_TEIL)) this.onDataRange(a, await speicher.teil(pfad, a, b - a))
+        })().catch(() => {
+          // Datei inzwischen weg oder unlesbar: pdf.js wartet dann; die Seite bleibt leer statt die App zu beenden
+        })
+      }
+    }
+    return m.getDocument({ ...PDF_LADEN, ...extra, range: new Bereiche(groesse, null), rangeChunkSize: 1024 * 1024, disableAutoFetch: true, disableStream: true })
+  }
+  const blob = await speicher.binaer(pfad)
+  if (!blob) return null
+  return m.getDocument({ ...PDF_LADEN, ...extra, data: new Uint8Array(await blob.arrayBuffer()) })
+}
+
 /** Seitenzahl eines schon geladenen Dokuments; lädt selbst nichts */
 export function offeneSeitenzahl(pfad: string): Promise<number> | undefined {
   return dokumente.get(pfad)?.then((d) => d?.numPages ?? 0)
@@ -68,12 +98,11 @@ let zaehlWorker: InstanceType<typeof import('pdfjs-dist').PDFWorker> | undefined
 
 /** Lädt ein PDF nur zum Zählen der Seiten und gibt es sofort wieder frei (es kommt nicht in den Vorrat oben) */
 export async function zaehleUndFreigeben(speicher: Speicher, pfad: string): Promise<number> {
-  const blob = await speicher.binaer(pfad)
-  if (!blob) return 0
   const m = await pdfjs()
   zaehlWorker ??= new m.PDFWorker()
   // Freigeben über die Ladeaufgabe: `PDFDocumentProxy` hat in pdf.js 6 kein `destroy()` mehr
-  const aufgabe = m.getDocument({ ...PDF_LADEN, worker: zaehlWorker, data: new Uint8Array(await blob.arrayBuffer()) })
+  const aufgabe = await ladeAufgabe(m, speicher, pfad, { worker: zaehlWorker })
+  if (!aufgabe) return 0
   try {
     return (await aufgabe.promise).numPages
   } finally {
@@ -84,9 +113,9 @@ export async function zaehleUndFreigeben(speicher: Speicher, pfad: string): Prom
 export function ladePdf(speicher: Speicher, pfad: string): Promise<PdfDokument | null> {
   let p = dokumente.get(pfad)
   if (!p) {
-    p = speicher.binaer(pfad).then(async (blob) => {
-      if (!blob) return null
-      return (await pdfjs()).getDocument({ ...PDF_LADEN, data: new Uint8Array(await blob.arrayBuffer()) }).promise
+    p = pdfjs().then(async (m) => {
+      const aufgabe = await ladeAufgabe(m, speicher, pfad)
+      return aufgabe ? aufgabe.promise : null
     })
     p.catch(() => dokumente.delete(pfad))
     dokumente.set(pfad, p)

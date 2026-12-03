@@ -185,6 +185,13 @@ fn datei_lesen(z: State<Zustand>, pfad: String) -> Result<Response, String> {
     Ok(Response::new(ordner::lesen(&wurzel(&z)?, &pfad)?))
 }
 
+/// Ein Stück einer Datei (höchstens `ordner::MAX_TEIL`), für große PDFs und Bilder: Unter Android darf keine Antwort an
+/// die Oberfläche größer sein als der Java-Speicher der App
+#[tauri::command]
+fn datei_teil(z: State<Zustand>, pfad: String, ab: u64, laenge: u64) -> Result<Response, String> {
+    Ok(Response::new(ordner::lesen_teil(&wurzel(&z)?, &pfad, ab, laenge)?))
+}
+
 /// Schreibt die rohen Bytes aus dem Rumpf der Anfrage; der Pfad steht URL-kodiert im Kopf `pfad`
 #[tauri::command]
 fn datei_schreiben(z: State<Zustand>, request: Request<'_>) -> Result<(), String> {
@@ -341,7 +348,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ordnerbefehle::stand, ordnerbefehle::ordner_setzen, ordnerbefehle::ordner_waehlen, ordnerbefehle::ordner_standard, ordnerbefehle::ordner_vormerken, ordnerbefehle::ordner_uebernehmen, ollama::ollama_anfrage, dateien, datei_lesen, datei_schreiben, texte_lesen, datei_schreiben_wenn, konflikt_loeschen, ki_zugang_lesen, ki_zugang_setzen, tresor_kennung, tresor_anlegen, tresor_beitreten, tresor_oeffnen, tresor_schreiben, tresor_vergessen, aktualisieren::aktualisierung_abrufen, aktualisieren::aktualisierung_eingerichtet, aktualisieren::aktualisierung_installieren, aktualisieren::release_seite_oeffnen, netz_stand, netz_setzen])
+        .invoke_handler(tauri::generate_handler![ordnerbefehle::stand, ordnerbefehle::ordner_setzen, ordnerbefehle::ordner_waehlen, ordnerbefehle::ordner_standard, ordnerbefehle::ordner_vormerken, ordnerbefehle::ordner_uebernehmen, ollama::ollama_anfrage, dateien, datei_lesen, datei_teil, datei_schreiben, texte_lesen, datei_schreiben_wenn, konflikt_loeschen, ki_zugang_lesen, ki_zugang_setzen, tresor_kennung, tresor_anlegen, tresor_beitreten, tresor_oeffnen, tresor_schreiben, tresor_vergessen, aktualisieren::aktualisierung_abrufen, aktualisieren::aktualisierung_eingerichtet, aktualisieren::aktualisierung_installieren, aktualisieren::release_seite_oeffnen, netz_stand, netz_setzen])
         .run(tauri::generate_context!())
         .expect("RespawnedLearn startet nicht");
 }
