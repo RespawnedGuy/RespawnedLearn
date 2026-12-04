@@ -4,7 +4,7 @@
 // daneben rechnet. Am Handy ist es ein Blatt von unten; nach unten ziehen schließt.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { istTafel, tafeln, type Eintrag, type Farbe, type Pin } from '@rl/kern'
-import { PdfAnsicht, Symbol, geheZu, useDaten, type Werkzeug } from '@rl/oberflaeche'
+import { MARKIER_ARTEN, PdfAnsicht, Symbol, geheZu, useDaten, useMarkierArt, type Werkzeug } from '@rl/oberflaeche'
 import { BuchAnsicht } from './Buch'
 import { useSkriptMarkieren } from './SkriptMarkieren'
 import { schliessePin, usePinStand } from './pinsDaten'
@@ -61,6 +61,9 @@ function PinFenster({ pin, quelle }: { pin: Pin; quelle: Eintrag | undefined }) 
   const titel = useRef<HTMLHeadingElement>(null)
   const [flaeche, setFlaeche] = useState<HTMLDivElement | null>(null)
   const [werkzeug, setWerkzeug] = useState<Werkzeug>('lesen')
+  // Art des Markierens wie in der Werkzeugleiste gewählt (Nils 2026-12-04), hier nur angezeigt
+  const markierArt = useMarkierArt()
+  const art = MARKIER_ARTEN.find((a) => a.art === markierArt) ?? MARKIER_ARTEN[0]
   const [seite, setSeite] = useState(pin.seite)
   const [lage, setLage] = useState<Lage>(liesLage)
   const [schmal, setSchmal] = useState(() => matchMedia(SCHMAL).matches)
@@ -175,11 +178,11 @@ function PinFenster({ pin, quelle }: { pin: Pin; quelle: Eintrag | undefined }) 
               type="button"
               className={werkzeug === w ? 'aktiv' : ''}
               aria-pressed={werkzeug === w}
-              aria-label={w === 'lesen' ? 'Lesen' : 'Markieren'}
-              title={w === 'lesen' ? 'Lesen: scrollen' : 'Markieren: Rechteck ziehen, wie im Skript'}
+              aria-label={w === 'lesen' ? 'Lesen' : art.titel}
+              title={w === 'lesen' ? 'Lesen: scrollen' : `${art.titel}: ${art.hinweis} (die Art wählt die Werkzeugleiste)`}
               onClick={() => setWerkzeug(w)}
             >
-              <Symbol name={w} groesse={18} />
+              <Symbol name={w === 'lesen' ? w : art.symbol} groesse={18} />
             </button>
           ))}
         </div>

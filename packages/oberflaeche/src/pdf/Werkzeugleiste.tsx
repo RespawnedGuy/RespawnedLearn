@@ -1,7 +1,9 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { FARBEN, type Farbe } from '@rl/kern'
 import type { Werkzeug } from './Tinte'
 import { Funktionsleiste, type Funktion } from '../Funktionsleiste'
+import { Symbol } from '../Symbol'
+import { MARKIER_ARTEN, setzeMarkierArt, useMarkierArt, type MarkierArt } from '../markierArt'
 
 const STIFTE: { farbe: Farbe; name: string }[] = [
   { farbe: 'alltag', name: 'Alltag' },
@@ -18,7 +20,22 @@ const HINWEIS: Record<Werkzeug, string> = {
 }
 
 /** Kürzel am PC: ein Buchstabe wählt das Werkzeug, solange man nicht in ein Textfeld schreibt */
-const KUERZEL: Record<string, Werkzeug> = { l: 'lesen', s: 'stift', m: 'markieren', r: 'radierer' }
+const KUERZEL: Record<string, Werkzeug> = { l: 'lesen', s: 'stift', r: 'radierer' }
+/** Kürzel der Arten des Markierens (M, K, C): wählen Markieren samt Art */
+const ART_KUERZEL: Record<string, MarkierArt> = Object.fromEntries(MARKIER_ARTEN.map((a) => [a.taste, a.art]))
+
+/** Bis 720 px steht die Leiste unten (Handy): dort ein Eintrag „Markieren“, die Arten öffnet ein zweites Antippen */
+const SCHMAL = '(max-width: 720px)'
+function useSchmal() {
+  const [schmal, setSchmal] = useState(() => matchMedia(SCHMAL).matches)
+  useEffect(() => {
+    const m = matchMedia(SCHMAL)
+    const neu = () => setSchmal(m.matches)
+    m.addEventListener('change', neu)
+    return () => m.removeEventListener('change', neu)
+  }, [])
+  return schmal
+}
 
 /**
  * Werkzeuge für Skript und Buch, in der Funktionsleiste „Linie“: am Handy unten, am PC als Glaspille oben,
@@ -31,7 +48,6 @@ export function Werkzeugleiste({
   farbe,
   onWerkzeug,
   onFarbe,
-  markierenText = 'Markieren',
   onBilder,
   onEinfuegen,
   onPins
@@ -40,7 +56,6 @@ export function Werkzeugleiste({
   farbe: Farbe
   onWerkzeug: (w: Werkzeug) => void
   onFarbe: (f: Farbe) => void
-  markierenText?: string
   onBilder?: (dateien: File[]) => void
   /** nur mit etwas in der Ablage (Kopieren, Lernen 1.12): die Kopie ins Buch legen */
   onEinfuegen?: () => void
@@ -48,12 +63,30 @@ export function Werkzeugleiste({
   onPins?: (knopf?: HTMLElement) => void
 }) {
   const bild = useRef<HTMLInputElement>(null)
+  const art = useMarkierArt()
+  const schmal = useSchmal()
+  // Handy: Arten statt Farben über der Leiste, bis eine gewählt ist
+  const [artenOffen, setArtenOffen] = useState(false)
+  useEffect(() => {
+    if (werkzeug !== 'markieren' || !schmal) setArtenOffen(false)
+  }, [werkzeug, schmal])
+  const waehleArt = (a: MarkierArt) => {
+    setzeMarkierArt(a)
+    setArtenOffen(false)
+    onWerkzeug('markieren')
+  }
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const t = e.target as HTMLElement | null
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
-      const w = KUERZEL[e.key.toLowerCase()]
+      const k = e.key.toLowerCase()
+      const a = ART_KUERZEL[k]
+      if (a) {
+        setzeMarkierArt(a)
+        onWerkzeug('markieren')
+      }
+      const w = KUERZEL[k]
       if (w) onWerkzeug(w)
     }
     addEventListener('keydown', taste)
@@ -68,13 +101,44 @@ export function Werkzeugleiste({
     tun: () => onWerkzeug(w),
     hinweis: `${titel} (Taste ${k.toUpperCase()}). ${HINWEIS[w]}`
   })
-  const funktionen: Funktion[] = [werkzeugFn('lesen', 'Lesen', 'l'), werkzeugFn('stift', 'Stift', 's'), werkzeugFn('markieren', markierenText, 'm'), werkzeugFn('radierer', 'Radierer', 'r')]
+  // Markieren aufgeteilt (Nils 2026-12-04): am PC je Art ein Knopf nebeneinander, am Handy einer für die gewählte Art
+  const artFn = (a: (typeof MARKIER_ARTEN)[number]): Funktion => ({
+    id: a.art === 'baustein' ? 'markieren' : `art-${a.art}`,
+    titel: a.titel,
+    symbol: a.symbol,
+    aktiv: werkzeug === 'markieren' && art === a.art,
+    tun: () => waehleArt(a.art),
+    hinweis: `${a.titel} (Taste ${a.taste.toUpperCase()}). ${a.hinweis}`
+  })
+  const gewaehlteArt = MARKIER_ARTEN.find((a) => a.art === art) ?? MARKIER_ARTEN[0]
+  const markierFns: Funktion[] = schmal
+    ? [
+        {
+          ...artFn(gewaehlteArt),
+          id: 'markieren',
+          aktiv: werkzeug === 'markieren',
+          tun: () => (werkzeug === 'markieren' ? setArtenOffen((o) => !o) : onWerkzeug('markieren')),
+          hinweis: `${gewaehlteArt.titel}. ${gewaehlteArt.hinweis}. Noch einmal antippen: Markieren, Lernkarte oder Kopieren wählen`
+        }
+      ]
+    : MARKIER_ARTEN.map(artFn)
+  const funktionen: Funktion[] = [werkzeugFn('lesen', 'Lesen', 'l'), werkzeugFn('stift', 'Stift', 's'), ...markierFns, werkzeugFn('radierer', 'Radierer', 'r')]
   if (onEinfuegen) funktionen.push({ id: 'einfuegen', titel: 'Einfügen', symbol: 'einfuegen', tun: onEinfuegen, hinweis: 'Einfügen: die kopierte Stelle an die zuletzt angetippte Stelle legen, sonst ans Ende des Buchs (Strg+V)' })
   if (onPins) funktionen.push({ id: 'angepinnt', titel: 'Angepinnt', symbol: 'pin', tun: onPins, hinweis: 'Angepinnt: vielgenutzte Seiten (Formeln, Aufgaben, Lösungen) öffnen oder diese Seite anpinnen' })
   if (onBilder) funktionen.push({ id: 'bild', titel: 'Bild', symbol: 'foto', tun: () => bild.current?.click(), hinweis: 'Foto, Screenshot oder Bild ins Buch legen (am PC auch mit Strg+V)' })
 
   const alltagSchwarz = farbe === 'alltag_schwarz'
-  const farben =
+  const arten = artenOffen ? (
+    <div className="fl-farben fl-arten" role="group" aria-label="Was ein Rechteck ergibt">
+      {MARKIER_ARTEN.map((a) => (
+        <button type="button" key={a.art} className={`fl-farbe${art === a.art ? ' aktiv' : ''}`} aria-pressed={art === a.art} onClick={() => waehleArt(a.art)} title={a.hinweis}>
+          <Symbol name={a.symbol} groesse={18} />
+          <span className="fl-farbe-name">{a.titel}</span>
+        </button>
+      ))}
+    </div>
+  ) : null
+  const farben = arten ?? (
     werkzeug === 'stift' || werkzeug === 'markieren' ? (
       <div className="fl-farben" role="group" aria-label="Farbe">
         {STIFTE.map((s) => {
@@ -95,6 +159,7 @@ export function Werkzeugleiste({
         })}
       </div>
     ) : null
+  )
 
   return (
     <>

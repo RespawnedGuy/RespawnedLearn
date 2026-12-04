@@ -14,6 +14,7 @@ import {
   liesMarken,
   markeAn,
   ausSeitenbreiten,
+  inSeitenbreiten,
   bildAn,
   istTafel,
   kopieVonAusschnitt,
@@ -37,11 +38,11 @@ import {
   type Strich,
   type Ziel
 } from '@rl/kern'
-import { TintenEbene, melde, neuerAnhang, useDaten, type Speicher, type Treffer, type Werkzeug } from '@rl/oberflaeche'
+import { TintenEbene, markierArt, melde, neuerAnhang, useDaten, type Speicher, type Treffer, type Werkzeug } from '@rl/oberflaeche'
 import { BildAufBlatt, LineaturBild } from './Blaetter'
 import { MarkeKnopf } from './MarkeKnopf'
 import { SeitenBlase } from './SeitenBlase'
-import { BuchMarken, type BuchAuswahl } from './BuchMarken'
+import { BuchMarken, kopiereBuchStelle, type BuchAuswahl } from './BuchMarken'
 import { type Uebernahme } from './MarkeRahmen'
 import { loescheMarkierungMitMeldung, nimmVonDerSeiteMitMeldung, type AufDerSeite, loeseSeitenverweise } from './loeschen'
 import { useEntfLoescht } from './entf'
@@ -439,6 +440,12 @@ function BuchBlatt({
             setGewaehlt(null)
             setEinfuegen(null)
             merkeOrt({ buch: id, nr, x: bereich.x * SEITE_BREITE, y: bereich.y * hoehe })
+            // Art „Kopieren“ (Nils 2026-12-04): gleich in die Ablage, ohne Menü
+            if (markierArt() === 'kopieren' && buch) {
+              setAuswahl(null)
+              void kopiereBuchStelle(speicher, buch, nr, inSeitenbreiten(bereich, format), farbe)
+              return
+            }
             setAuswahl({ bereich, punkt })
           }}
           onLeerTippen={nurLesen ? undefined : (punkt, anteil) => {
