@@ -2,7 +2,7 @@
 // stehen in `lernen/markierungen/<buch-id>.md`, die Maße in Seitenbreiten, damit sie beim Wachsen der Seite stehen bleiben.
 import { useState } from 'react'
 import { SEITE_BREITE, ausSeitenbreiten, eingabeVon, inSeitenbreiten, kurzId, liesBausteinText, liesMarken, pfade, sichtbareMarken, type Bereich, type Eintrag, type Farbe, type Marke } from '@rl/kern'
-import { haltSichtbar, melde, useDaten } from '@rl/oberflaeche'
+import { haltSichtbar, markierArt, melde, useDaten, type Speicher } from '@rl/oberflaeche'
 import { BausteinMenue, karteVon, schwebeLage } from './BausteinMenue'
 import { karteAusStelle, setzeBereich } from './wissen'
 import { MarkeRahmen, type Uebernahme } from './MarkeRahmen'
@@ -17,6 +17,17 @@ export interface BuchAuswahl {
 }
 
 const markenFarbe = (f: Farbe) => (f === 'wichtig' || f === 'ergaenzung' ? f : null)
+
+/**
+ * Kopieren (Lernen 1.12): eine neue Stelle wird dabei als Baustein gemerkt, damit die ✦-Marke auf etwas zeigt.
+ * `bereich` in Seitenbreiten. Auch direkt nach dem Rechteck in der Art „Kopieren“ (Buch.tsx), dann ohne Menü.
+ */
+export async function kopiereBuchStelle(speicher: Speicher, buch: Eintrag, nr: number, bereich: Bereich, farbe: Farbe, name = '', alt?: Marke) {
+  const markeId = alt?.id ?? kurzId()
+  if (!alt || eingabeVon(liesBausteinText(alt.text)) !== name.trim())
+    await karteAusStelle(speicher, { quelle: buch, seite: nr, bereich, art: 'nur', titel: 'Stelle', farbe: markenFarbe(farbe), markeId, name })
+  kopiere({ anhang: buch.id, seite: nr, bereich, marke: markeId, verhaeltnis: bereich.h / bereich.b })
+}
 
 export function BuchMarken({
   buch,
@@ -74,10 +85,11 @@ export function BuchMarken({
   )
 }
 
-function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Eintrag; nr: number; format: number; farbe: Farbe; auswahl: BuchAuswahl; onZu: () => void; speicher: ReturnType<typeof useDaten>['speicher'] }) {
+function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Eintrag; nr: number; format: number; farbe: Farbe; auswahl: BuchAuswahl; onZu: () => void; speicher: Speicher }) {
   const alt = auswahl.marke
   const [name, setName] = useState(() => (alt ? eingabeVon(liesBausteinText(alt.text)) : ''))
-  const [karte, setKarte] = useState<'frage' | null>(null)
+  // neues Rechteck in der Art „Lernkarte“ (Nils 2026-12-04): gleich die Frage
+  const [karte, setKarte] = useState<'frage' | null>(() => (!alt && markierArt() === 'lernkarte' ? 'frage' : null))
   const [titel, setTitel] = useState('')
   const b = auswahl.bereich
 
@@ -101,14 +113,9 @@ function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Ein
     else melde('Lernkarte angelegt')
   }
 
-  // Kopieren (Lernen 1.12): eine neue Stelle wird dabei als Baustein gemerkt, damit die ✦-Marke auf etwas zeigt
   const kopieren = async () => {
     onZu()
-    const bereich = alt ? alt.bereich : inSeitenbreiten(b, format)
-    const markeId = alt?.id ?? kurzId()
-    if (!alt || eingabeVon(liesBausteinText(alt.text)) !== name.trim())
-      await karteAusStelle(speicher, { quelle: buch, seite: nr, bereich, art: 'nur', titel: 'Stelle', farbe: markenFarbe(farbe), markeId, name })
-    kopiere({ anhang: buch.id, seite: nr, bereich, marke: markeId, verhaeltnis: bereich.h / bereich.b })
+    await kopiereBuchStelle(speicher, buch, nr, alt ? alt.bereich : inSeitenbreiten(b, format), farbe, name, alt)
   }
   useKopierTaste(karte === null ? () => void kopieren() : null)
   // Einfügen ins aufgezogene Rechteck: so breit wie das Rechteck
@@ -134,9 +141,10 @@ function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Ein
             name={name}
             onName={setName}
             onBaustein={() => void fertig('nur')}
-            onLernkarte={() => setKarte('frage')}
+            // neues Rechteck (Art Markieren): Lernkarte und Kopieren sind eigene Arten in der Werkzeugleiste
+            onLernkarte={alt ? () => setKarte('frage') : undefined}
             onAbbrechen={onZu}
-            onKopieren={() => void kopieren()}
+            onKopieren={alt ? () => void kopieren() : undefined}
             onEinfuegen={einfuegen}
             zurKarte={karteVon(alt)}
             bausteinTitel="Baustein: findet sich mit den Bausteinen aus allen Skripten wieder"
@@ -159,8 +167,8 @@ function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Ein
               <button type="button" className="knopf haupt klein" onClick={() => void fertig(karte)}>
                 Anlegen
               </button>
-              <button type="button" className="knopf still klein" onClick={() => setKarte(null)}>
-                Zurück
+              <button type="button" className="knopf still klein" onClick={() => (alt ? setKarte(null) : onZu())}>
+                {alt ? 'Zurück' : 'Abbrechen'}
               </button>
             </div>
           </>

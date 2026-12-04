@@ -3,7 +3,7 @@
 // und das Fenster einer angepinnten Seite (Lernen 1.15) genau gleich markieren (Nils' Grundsatz: gleiche Bedienung).
 import { useEffect, useState, type ReactNode } from 'react'
 import { eingabeVon, kurzId, liesBausteinText, liesMarken, markeAn, pfade, sichtbareMarken, type Bereich, type Eintrag, type Farbe, type Marke } from '@rl/kern'
-import { ausschnitt, haltSichtbar, melde, useDaten, type SeitenTreffer, type Werkzeug } from '@rl/oberflaeche'
+import { ausschnitt, haltSichtbar, markierArt, melde, useDaten, type SeitenTreffer, type Werkzeug } from '@rl/oberflaeche'
 import { karteAusStelle, korrigiereFrage, setzeBereich } from './wissen'
 import { frageVorschlagen, korrigiere } from './ki'
 import { Inhalt } from './Inhalt'
@@ -87,12 +87,13 @@ export function useSkriptMarkieren({
 
   // Kopieren (Lernen 1.12): die Stelle in die Ablage, eingefügt wird im Notizbuch an der angetippten Stelle. Eine neue
   // Stelle wird dabei als Baustein gemerkt, sonst hätte die ✦-Marke im Buch nichts, worauf sie zeigt.
-  const kopieren = async () => {
-    if (!auswahl) return
-    const { seite: s, bereich, marke: alt } = auswahl
+  // `stelle`: gleich nach dem Rechteck in der Art „Kopieren“, ohne Menü
+  const kopieren = async (stelle = auswahl) => {
+    if (!stelle) return
+    const { seite: s, bereich, marke: alt } = stelle
     const markeId = alt?.id ?? kurzId()
     if (!alt || eingabeVon(liesBausteinText(alt.text)) !== name.trim())
-      await karteAusStelle(speicher, { quelle, seite: s, bereich, art: 'nur', titel: 'Stelle', farbe: FARBE_MARKE[farbe] ?? null, markeId, name })
+      await karteAusStelle(speicher, { quelle, seite: s, bereich, art: 'nur', titel: 'Stelle', farbe: FARBE_MARKE[farbe] ?? null, markeId, name: stelle === auswahl ? name : '' })
     const src = await ausschnitt(speicher, String(quelle.felder.datei ?? ''), s, bereich, 600)
     kopiere({ anhang: quelle.id, seite: s, bereich, marke: markeId, verhaeltnis: src ? await verhaeltnisVon(src) : bereich.h / bereich.b })
     setAuswahl(null)
@@ -171,12 +172,13 @@ export function useSkriptMarkieren({
               name={name}
               onName={setName}
               onBaustein={() => void fertig('nur')}
-              onLernkarte={() => setModus('frage')}
+              // neues Rechteck (Art Markieren): nur Baustein; Lernkarte und Kopieren sind eigene Arten in der Leiste
+              onLernkarte={auswahl.marke ? () => setModus('frage') : undefined}
               onAbbrechen={() => setAuswahl(null)}
               zurKarte={karteVon(auswahl.marke)}
               bausteinTitel={bausteinTitel}
               onErklaeren={auswahl.marke ? undefined : () => setModus('erklaeren')}
-              onKopieren={() => void kopieren()}
+              onKopieren={auswahl.marke ? () => void kopieren() : undefined}
             />
           )}
           {modus === 'frage' && (
@@ -203,8 +205,8 @@ export function useSkriptMarkieren({
                 <button type="button" className="knopf haupt klein" onClick={() => void fertig(modus)}>
                   Anlegen
                 </button>
-                <button type="button" className="knopf still klein" onClick={() => setModus('wahl')}>
-                  Zurück
+                <button type="button" className="knopf still klein" onClick={() => (auswahl.marke ? setModus('wahl') : setAuswahl(null))}>
+                  {auswahl.marke ? 'Zurück' : 'Abbrechen'}
                 </button>
               </div>
             </>
@@ -234,9 +236,16 @@ export function useSkriptMarkieren({
     gewaehlt: auswahl?.marke?.id ?? null,
     haltZiel,
     treffen,
+    // Was das Rechteck ergibt, sagt die gewählte Art des Markierens (Nils 2026-12-04)
     onRechteck: (nr, bereich, punkt) => {
+      const art = markierArt()
+      if (art === 'kopieren') {
+        setAuswahl(null)
+        void kopieren({ seite: nr, bereich })
+        return
+      }
       setAuswahl({ seite: nr, bereich, punkt })
-      setModus('wahl')
+      setModus(art === 'lernkarte' ? 'frage' : 'wahl')
     },
     anSeite,
     fenster

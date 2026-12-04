@@ -1,6 +1,8 @@
 // Menü nach dem Rechteck (Vertrag Lernen 1.8/1.9, 5.4): Name mit #Schlagworten, daneben „?“ zum Erklären, darunter alle
 // Wege als Symbole, ohne „…“ (Nils 2026-11-15: wiedererkennen geht schneller als lesen). Gleich im Skript (Sammeln.tsx),
-// im eigenen Notizbuch (Buch.tsx) und in der Mitschrift; welche Wege es gibt, gibt der Ort vor.
+// im eigenen Notizbuch (Buch.tsx) und in der Mitschrift; welche Wege es gibt, gibt der Ort vor. Seit Markieren aufgeteilt
+// ist (Nils 2026-12-04) zeigt ein neues Rechteck nur Name, „?“ und Baustein; Lernkarte und Kopieren sind eigene Arten in
+// der Werkzeugleiste. Eine angetippte Markierung zeigt weiter alle Wege.
 import { type CSSProperties } from 'react'
 import { liesBausteinText, type Bereich, type Marke } from '@rl/kern'
 import { Symbol, geheZu, mitFinger } from '@rl/oberflaeche'
@@ -43,7 +45,8 @@ export function BausteinMenue({
   name: string
   onName: (n: string) => void
   onBaustein: () => void
-  onLernkarte: () => void
+  /** fehlt beim neuen Rechteck: dafür gibt es die Art „Lernkarte“ */
+  onLernkarte?: () => void
   onAbbrechen: () => void
   /** „?“ neben dem Namen: die KI erklärt die Stelle; ohne diese Angabe gibt es kein „?“ */
   onErklaeren?: () => void
@@ -91,7 +94,7 @@ export function BausteinMenue({
       </div>
       <div className="reihe symbol-reihe" role="group" aria-label="Was wird aus der Stelle?">
         <SymbolKnopf symbol="baustein" name="Baustein" hinweis={bausteinTitel} haupt onClick={onBaustein} />
-        <SymbolKnopf symbol="lernkarte" name="Lernkarte" hinweis="Lernkarte: die Stelle ist die Antwort" onClick={onLernkarte} />
+        {onLernkarte && <SymbolKnopf symbol="lernkarte" name="Lernkarte" hinweis="Lernkarte: die Stelle ist die Antwort" onClick={onLernkarte} />}
         {onKopieren && <SymbolKnopf symbol="kopieren" name="Kopieren" hinweis="Kopieren: im Notizbuch an einer Stelle einfügen (Strg+C)" onClick={onKopieren} />}
         {onEinfuegen && <SymbolKnopf symbol="einfuegen" name="Einfügen" hinweis="Einfügen: die kopierte Stelle hierher legen (Strg+V)" onClick={onEinfuegen} />}
         {zurKarte && <SymbolKnopf symbol="zurkarte" name="Zur Karte" onClick={zurKarte} />}
