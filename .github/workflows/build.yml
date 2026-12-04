@@ -13,6 +13,8 @@ name: Bauen
 on:
   push:
     branches: [main]
+    # Nur die Startseite geändert: kein App-Bau (die veröffentlicht seite.yml); PRs bauen weiter immer
+    paths-ignore: ['site/**', 'tools/seite/**', '.github/workflows/seite.yml']
   pull_request:
   workflow_dispatch:
 

@@ -24,6 +24,7 @@ node tools/pruefung/ansehen.mjs                        # alle Ansichten, oder z.
 - Fallen: `npm run dev -- --port …` reicht die Schalter nicht an Vite weiter (leere Seite, 404 auf `/`), darum
   `-w app --`. Nach `npm ci` Vite mit `--force` starten, sonst „504 Outdated Optimize Dep“ und leere Seite.
   Ein weißer Screenshot ohne Konsolenfehler heißt fast immer: falscher Port oder falsche Wurzel.
+- `initSkript({ konflikt: false, aktualisierung: false })` zeigt die App ohne Konfliktkopie und ohne Update-Hinweis (so entstehen die Bilder der Startseite, `tools/seite/bilder.mjs`).
 - Neue Tauri-Befehle in `mock.mjs` ergänzen; unbekannte meldet sie als `mock: unbekannt` in der Konsole.
 - `beispieldaten.mjs` stammt aus RespawnedNotes VX und legt auch Arbeitsdaten an; der Nachbau übernimmt nur
   `lernen/**` und das Beispielskript. Für lange Skripte (Scrollen) ein PDF mit Playwright `page.pdf()` erzeugen.
