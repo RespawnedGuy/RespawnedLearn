@@ -667,3 +667,33 @@ button.kopf-zahnrad { border: 0; background: none; padding: 0; font: inherit; cu
 /* Angepinntes Tafelwerk (Lernen 1.16): Tabs im Fenster */
 .pin-tafel-tabs { padding: 6px 10px; border-bottom: 1px solid var(--linie, rgb(0 0 0 / 0.08)); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 .pin-tafel-tabs .chip { flex: none; }
+
+/* Formel und Graph in der Mitschrift (Lernen 1.17) */
+.formel-block { overflow-x: auto; padding: 4px 0 8px; color: var(--tinte); }
+.formel-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.formel-feld { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.formel-feld-name { min-width: 2.5em; text-align: right; color: var(--tinte); }
+.formel-feld .eingabe { flex: 1; min-width: 0; }
+.cm-graph { padding: 6px 0 10px; cursor: default; white-space: normal; font-family: inherit; }
+.graph { box-sizing: border-box; max-width: 100%; min-width: 0; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); padding: 8px 10px 10px; color: var(--tinte); font-size: 0.875rem; }
+.graph-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 26px; align-items: center; overflow-x: auto; }
+.graph-legende-eintrag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.graph-legende-eintrag i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.graph-flaeche { position: relative; width: 100%; overflow: hidden; }
+.graph-flaeche svg { display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.graph-grund { fill: var(--flaeche); }
+.graph-gitter { stroke: var(--linie); stroke-width: 1; }
+.graph-achse { stroke: var(--rand-stark); stroke-width: 1.25; }
+.graph-zahl { fill: var(--leise); font-size: 11px; font-variant-numeric: tabular-nums; }
+.graph-kurve { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.graph-null { fill: var(--flaeche); stroke-width: 2; }
+.graph-tipp { stroke: var(--leise); stroke-dasharray: 3 3; }
+.graph-zoom { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
+.graph-zoom button { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--linie-stark); background: var(--glas-dicht); color: var(--tinte); font: inherit; font-size: 1rem; cursor: pointer; }
+.graph-zoom button:hover { background: var(--mulde-hell); }
+.graph-zeile { min-height: 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 2px; }
+.graph-schieber { display: grid; grid-template-columns: minmax(2.5em, auto) minmax(0, 1fr) 6.5em; align-items: center; gap: 10px; min-height: 44px; }
+.graph-schieber-name { text-align: right; }
+.graph-schieber input[type='range'] { width: 100%; min-width: 0; accent-color: var(--akzent); min-height: 32px; }
+.graph-schieber-zahl { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 480px) { .graph-schieber { grid-template-columns: minmax(2em, auto) minmax(0, 1fr) 4.75em; gap: 8px; } }

@@ -28,6 +28,7 @@ export function mitschriftFunktionen(plus: PlusZiel | null): LeistenFunktion[] {
   return [
     { id: 'baustein', titel: 'Baustein', symbol: 'markieren', ziel: () => plus.baustein(), hinweis: 'Merkt den markierten Text, sonst den Absatz am Cursor, als Baustein' },
     { id: 'lernkarte', titel: 'Lernkarte', symbol: 'lernkarte', ziel: () => plus.lernkarte(), hinweis: 'Nimmt den markierten Text, sonst den Absatz am Cursor' },
+    { id: 'formel', titel: 'Formel', symbol: 'formel', ziel: () => plus.formel(), hinweis: 'Formel am Cursor: Werte einsetzen, vereinfachen, als Graph zeichnen' },
     { id: 'kamera', titel: 'Kamera', symbol: 'kamera', ziel: () => plus.kamera() },
     { id: 'foto', titel: 'Foto', symbol: 'foto', ziel: () => plus.foto() }
   ]

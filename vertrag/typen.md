@@ -44,6 +44,19 @@ thema: "[[modul-id]]"
 stelle: "[[notiz-id#^k7x2m9]]"   # Absatz in der Mitschrift; die Überschriften darüber sind der Abschnitt der Karte
 ```
 
+**Graph in der Mitschrift** (ab Lernen 1.17): Ein Codeblock mit der Sprache `graph` beschreibt einen Graphen; die App zeichnet ihn unter dem Block und speichert nie ein Bild. Jede Zeile ist eines von dreien:
+- **Bereich** `name: von .. bis`: Die erste solche Zeile nennt die Variable der waagerechten Achse und ihren Bereich, eine zweite den Bereich der senkrechten Achse. Ohne Bereich gilt `x: -10 .. 10`, die senkrechte Achse richtet sich nach den Kurven.
+- **Wert** `name = zahl`: ein fester Wert für eine Variable der Kurven (Punkt oder Komma als Dezimalzeichen). Die App ändert nur diese Zeilen, wenn man einen Schieber bewegt.
+- **Kurve**: jede andere Zeile, eine Formel in LaTeX wie in `$…$`. Steht ein `=` darin, wird die rechte Seite gezeichnet und die linke ist ihr Name. Die Kurven bekommen der Reihe nach die Farben Blau, Rot, Grün und Schwarz.
+```graph
+u = U_0 (1 - e^{-t/(R C)})
+t: 0 .. 5
+U_0 = 10
+R = 1000
+C = 0.001
+```
+Andere Programme zeigen den Block als lesbaren Text. Ältere Apps zeigen ihn als Codeblock und lassen ihn unverändert. Rechnen und Einsetzen in der Mitschrift schreiben gewöhnliche Formelzeilen `$$…$$` unter die Formel; dafür gibt es kein eigenes Format.
+
 **`modul`** (`lernen/module/<id>.md`): das, was gerade gelernt wird, mit seinen PDFs. Ein **Buch** ist ein Modul mit genau einem PDF; beide werden gleich behandelt. Ein PDF ohne Modul zeigt die App wie ein Buch an; erst ein Stern oder das Zuordnen legt die Moduldatei an.
 ```yaml
 quellen: ["[[anhang-id]]", "[[anhang-id]]"]   # PDFs in Lesereihenfolge; ein PDF steckt in höchstens einem Modul

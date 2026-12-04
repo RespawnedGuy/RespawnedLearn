@@ -34,7 +34,8 @@ function SkriptAusschnitt({ anhangId, seite, markeId, breite = 520, titel }: { a
 }
 
 /** Formel im Satz über KaTeX (ohne trust: keine Links, kein HTML aus der Formel; MathML für Vorleseprogramme kommt mit) */
-function Formel({ tex }: { tex: string }) {
+export function Formel({ tex, block }: { tex: string; block?: boolean }) {
+  if (block) return <div className="formel-block" dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { throwOnError: false, displayMode: true }) }} />
   return <span dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { throwOnError: false }) }} />
 }
 

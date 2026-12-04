@@ -26,3 +26,4 @@ export { imNetz, netzStand, netzAblage, netzAnfrage, beobachteStrom, type NetzSt
 export { dateizugriff, dateizugriffAnfragen, oeffneDownload, kannOrdnerAuswaehlen, ordnerAuswaehlen, auswahlFehler, stilleMoeglich, stilleErlaubt, stilleAnfragen, stilleAn, stilleAus, type OrdnerAuswahl } from './daten/android'
 export { hatStift } from './pdf/handballen'
 export { HalteRing, useHalten, type HalteArt, type RingOrt } from './halten'
+export { ladeRechner, formelInfo, setzeEin, vereinfache, kurve, symbolName, vorbereiten, nachbereiten, type Variable, type FormelInfo, type Ergebnis, type Kurve } from './rechnen/rechnen'

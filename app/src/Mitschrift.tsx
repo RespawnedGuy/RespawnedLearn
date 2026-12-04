@@ -9,6 +9,8 @@ import { frageZurMitschrift } from './ki'
 import { hebeHervor, kartenStelle, mitschriftErweiterung, mitschriftQuellen, setzeAnker, type KartenStelle } from './mitschriftEditor'
 import { useLernzeit } from './lernzeitMessen'
 import { useMeldePlus, type PlusZiel } from './plus'
+import { useFormelMenue } from './FormelMenue'
+import { graphImEditor } from './graphImEditor'
 
 /**
  * Mitschrift eines Moduls: Wissen sammeln in normalem Markdown, die Überschriften sind die Gliederung.
@@ -94,9 +96,12 @@ function MitschriftSeite({ e, anker }: { e: Eintrag; anker?: string }) {
     if (!stelle) return melde('Erst Text markieren oder den Cursor in einen Absatz setzen.')
     setEntwurf(stelle)
   }, [])
+  // Formel am Cursor (Lernen 1.17): Einsetzen, Vereinfachen, Graph; Graph-Blöcke zeichnet der Editor selbst
+  const formel = useFormelMenue(griff)
+  const formelOeffnen = formel.oeffne
   const aktionen = useMemo(
-    () => [mitschriftErweiterung({ baustein: (s) => setBausteinStelle(s), lernkarte: (s) => lernkarte(s), foto: () => fotoEingabe.current?.click() })],
-    [lernkarte]
+    () => [mitschriftErweiterung({ baustein: (s) => setBausteinStelle(s), lernkarte: (s) => lernkarte(s), formel: formelOeffnen, foto: () => fotoEingabe.current?.click() }), graphImEditor],
+    [lernkarte, formelOeffnen]
   )
   // Baustein an der Stelle merken: Blockkennung setzen, Mitschrift sichern, Zeile in die Markierungen
   const merke = async (stelle: KartenStelle, name: string, karte?: { id: string; titel: string }) => {
@@ -113,8 +118,8 @@ function MitschriftSeite({ e, anker }: { e: Eintrag; anker?: string }) {
     setBausteinStelle(stelle)
   }, [])
   const plus = useMemo<PlusZiel>(
-    () => ({ baustein, lernkarte: () => lernkarte(), foto: () => fotoEingabe.current?.click(), kamera: () => kameraEingabe.current?.click() }),
-    [baustein, lernkarte]
+    () => ({ baustein, lernkarte: () => lernkarte(), formel: formelOeffnen, foto: () => fotoEingabe.current?.click(), kamera: () => kameraEingabe.current?.click() }),
+    [baustein, lernkarte, formelOeffnen]
   )
   useMeldePlus(plus)
 
@@ -164,7 +169,7 @@ function MitschriftSeite({ e, anker }: { e: Eintrag; anker?: string }) {
       <div className="klein-leise mitschrift-unter">
         {modul ? <a className="ziel-gross" href={ortLink('sammeln', 'modul', modul.id)}>{modul.titel}</a> : 'Ohne Modul'}
         {karten.length > 0 && ` · ${karten.length} ${karten.length === 1 ? 'Lernkarte' : 'Lernkarten'}`}
-        <span className="nur-breit"> · Text markieren → „Baustein“ oder „Lernkarte“, „/“ fügt ein, Esc und dann Tab verlässt den Text</span>
+        <span className="nur-breit"> · Text markieren → „Baustein“ oder „Lernkarte“, in einer Formel „/Formel“ rechnet, „/“ fügt ein, Esc und dann Tab verlässt den Text</span>
       </div>
       <div className="mitschrift-text karte">
         <Editor
@@ -219,6 +224,7 @@ function MitschriftSeite({ e, anker }: { e: Eintrag; anker?: string }) {
           }}
         />
       )}
+      {formel.menue}
       {entwurf && (
         <KartenDialog
           stelle={entwurf}
