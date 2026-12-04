@@ -3,6 +3,8 @@
 # Bau auch nach jedem fertigen Lauf von „Bauen“ auf main: einen Release, den „Bauen“ mit GITHUB_TOKEN anlegt, meldet
 # GitHub nicht als Ereignis „release“ an andere Workflows. Actions sind auf Commits gepinnt, Dependabot schlägt neue vor.
 # Einmalig in den Repo-Einstellungen: Pages › Source „GitHub Actions“.
+# Ohne configure-pages: die Action liest die Pages-Einstellung über die API und braucht dafür das Recht `pages`,
+# das der Bau-Job nicht hat („Get Pages site failed … Not Found“); ihre Ausgaben braucht eine fertige HTML-Seite nicht.
 name: Startseite
 
 on:
@@ -36,7 +38,6 @@ jobs:
         run: curl -fsSL --retry 3 -o latest.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"
       - name: Seite bauen (bricht bei fremden Ressourcen, fehlenden Bildern oder Ankern ab)
         run: node tools/seite/bauen.mjs latest.json _site
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: { path: _site }
 
