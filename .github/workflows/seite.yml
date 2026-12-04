@@ -1,0 +1,55 @@
+# Veröffentlicht die Startseite (site/) über GitHub Pages: https://respawnedguy.github.io/RespawnedLearn/
+# Version und Download-Links kommen aus latest.json des neuesten Releases (tools/seite/bauen.mjs), darum läuft der
+# Bau auch nach jedem fertigen Lauf von „Bauen“ auf main: einen Release, den „Bauen“ mit GITHUB_TOKEN anlegt, meldet
+# GitHub nicht als Ereignis „release“ an andere Workflows. Actions sind auf Commits gepinnt, Dependabot schlägt neue vor.
+# Einmalig in den Repo-Einstellungen: Pages › Source „GitHub Actions“.
+name: Startseite
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'tools/seite/bauen.mjs', '.github/workflows/seite.yml']
+  workflow_run:
+    workflows: [Bauen]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: startseite
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    name: Seite bauen und prüfen
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 22 }
+      - name: latest.json des neuesten Releases
+        run: curl -fsSL --retry 3 -o latest.json "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"
+      - name: Seite bauen (bricht bei fremden Ressourcen, fehlenden Bildern oder Ankern ab)
+        run: node tools/seite/bauen.mjs latest.json _site
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: { path: _site }
+
+  veroeffentlichen:
+    name: Veröffentlichen
+    needs: bauen
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
