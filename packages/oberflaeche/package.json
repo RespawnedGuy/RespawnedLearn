@@ -15,7 +15,7 @@
     "@cortex-js/compute-engine": "0.194.2",
     "@rl/kern": "*",
     "@tauri-apps/api": "2.12.4",
-    "pdfjs-dist": "6.4.299",
+    "pdfjs-dist": "6.5.438",
     "perfect-freehand": "1.2.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
