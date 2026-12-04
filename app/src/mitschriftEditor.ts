@@ -4,7 +4,7 @@
 import { Facet, StateEffect, StateField, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, showTooltip, type DecorationSet, type Tooltip } from '@codemirror/view'
 import type { CompletionContext, CompletionSource } from '@codemirror/autocomplete'
-import { abschnittAn, ankerIn, kurzId } from '@rl/kern'
+import { abschnittAn, ankerIn, formelAn, kurzId } from '@rl/kern'
 import { mitFinger } from '@rl/oberflaeche'
 
 /** Was zur Lernkarte wird: der Text (Antwort), wo der Anker hinkommt und unter welcher Überschrift das steht */
@@ -19,6 +19,8 @@ export interface MitschriftAktionen {
   /** Markierter Text wird ein Baustein (Vertrag Lernen 1.10), wie das Rechteck im Skript und im Buch */
   baustein(s: KartenStelle): void
   lernkarte(s: KartenStelle): void
+  /** Formel am Cursor: Einsetzen, Vereinfachen, Graph (Lernen 1.17) */
+  formel(): void
   foto(): void
 }
 
@@ -114,10 +116,13 @@ function kartenKnopf(view: EditorView) {
     knopf('Baustein', 'Den markierten Text als Baustein merken', (a, s) => a.baustein(s)),
     knopf('Lernkarte', 'Aus dem markierten Text eine Lernkarte machen', (a, s) => a.lernkarte(s))
   )
+  // Berührt die Markierung eine Formel, kommt „Formel“ dazu
+  const r = view.state.selection.main
+  if (formelAn(view.state.doc.toString(), r.from, r.to)) dom.append(knopf('Formel', 'Mit der markierten Formel rechnen oder einen Graphen zeichnen', (a) => a.formel()))
   return { dom }
 }
 
-/** „/“ am PC: Lernkarte aus dem Absatz, Foto einfügen. Am Handy steht dasselbe in der Funktionsleiste unten. */
+/** „/“ am PC: Lernkarte aus dem Absatz, Formel am Cursor, Foto einfügen. Am Handy steht dasselbe in der Funktionsleiste unten. */
 const slash: CompletionSource = (ctx: CompletionContext) => {
   if (mitFinger()) return null
   const m = ctx.matchBefore(/(?:^|\s)\/[\p{L}\d -]{0,24}$/u)
@@ -134,6 +139,14 @@ const slash: CompletionSource = (ctx: CompletionContext) => {
           weg(view, to)
           const s = kartenStelle(view.state)
           if (s) view.state.facet(aktionen)?.lernkarte(s)
+        }
+      },
+      {
+        label: 'Formel',
+        detail: 'einsetzen, vereinfachen, Graph',
+        apply: (view, _c, _f, to) => {
+          weg(view, to)
+          view.state.facet(aktionen)?.formel()
         }
       },
       {

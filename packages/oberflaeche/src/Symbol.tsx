@@ -47,7 +47,9 @@ const pfade: Record<string, string> = {
   zurkarte: 'M5 12h14 M13 6l6 6-6 6',
   // Buchseite (Lernen 1.14): Textfeld anlegen, Platz einfügen
   text: 'M5 5h14 M12 5v14 M9 19h6',
-  platz: 'M3 6h18 M3 18h18 M12 9v6 M9.5 12.5L12 15l2.5-2.5'
+  platz: 'M3 6h18 M3 18h18 M12 9v6 M9.5 12.5L12 15l2.5-2.5',
+  // Wurzelzeichen über x: Formel (Einsetzen, Vereinfachen, Graph)
+  formel: 'M3 13h3l3 7 5-16h7 M13 10l6 7 M19 10l-6 7'
 }
 
 export function Symbol({ name, groesse = 18 }: { name: string; groesse?: number }) {
