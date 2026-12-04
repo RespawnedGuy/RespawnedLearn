@@ -9,8 +9,27 @@
 
 ![Skript mit Markierung links, Notizbuch mit Handschrift rechts](site/img/skript-buch-pc.jpg)
 
-PDF öffnen, markieren, im Notizbuch daneben mitschreiben. Aus jeder Markierung wird eine Lernkarte, ein Baustein oder
-ein Eintrag im Tafelwerk, und die App plant, wann du was wiederholst.
+### Du lernst digital aber es fühlt sich nicht digital an? Komm mal mit, ich zeig dir was.
+
+## Das digitale Lernproblem
+Haj, ich bin Nils und da du hier gelandet bist haben wir wahrscheinlich eines gemeinsam: Wir lernen viel.
+Lernen ist eine wichtige Fähigkeit für das ganze Leben!
+Aber ich kenne es selber. Heute keine Zeit, Bücher unterwegs vergessen, die ersten 15 Minuten der Lernzeit damit verbracht Bücher zu suchen und zu sammeln, unterbrochen worden und den Faden verloren, wichtigen Zettel mit Formeln verloren, Vokabeln wieder nicht gelernt.
+
+Du bist da echt nicht alleine.
+
+Aber hier habe ich gleich mal eine schlechte Nachricht für dich und es ist mir wichtig das wir darüber gleich offen sprechen: Lernen muss anstrengend sein!
+Meine App ist keine Abkürzung, mit der du alles viel schneller, einfacher und schöner lernen kannst. Im Gegenteil, ich habe Teile der App so entwickelt das sie unfaire und fiese Fragen stellt. Manche Antworten wirst du nicht kennen, dass ist gewollt und ich erkläre dir gleich warum.
+
+Gut. Wenn du noch hier bist also die gute Nachricht: Anstrengend sollte nur das lernen sein, nicht die Organisation drum rum. 
+- Du lernst mit Karteikarten (Spaced repition), dich jeden Abend eine Stunde hinsetzen und sie erstellen bringt dir aber nichts.
+- Du lernst durch Vorbereitung auf das Thema, deshalb kannst du jede Lernsession mit Fragen zu den nächsten Skriptseiten verbringen.
+- Du lernst mit wenig Zeit, jede Minute zum Bücher suchen ist verschwendet.
+- Du lernst mit allen Mitteln, weil du nichts am Zeichnen von Koordinatensystemen lernst aber am graphischen Anwenden von Formeln.
+
+Hab ich dich? Dann geht jetzt mit den Details los.
+
+## Wie es aufgebaut ist
 
 - **Sammeln:** Skript und Notizbuch nebeneinander, Stift mit Lineaturen, Bilder und Textfelder. Markiert wird im Skript
   und im Buch gleich, ein ✦ führt zurück an die Stelle im Skript.
