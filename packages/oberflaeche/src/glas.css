@@ -123,7 +123,7 @@
   .fl-fn.aktiv::before { top: -1px; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; }
   .fl-oben { padding: 6px 8px; border-bottom: 1px solid var(--glas-haar); }
   /* Solange das Feld für die Frage einer Lernkarte offen ist, braucht es die Leiste nicht; mit offener Tastatur
-     nähme sie sonst den halben Rest des Bildschirms (tastatur.ts hält das Menü im freien Teil). Nicht an :focus
+     nähme sie sonst den halben Rest des Bildschirms (AndockMenue.tsx setzt das Menü dann direkt über die Tastatur). Nicht an :focus
      hängen: Beim Tippen auf „Anlegen“ verlöre das Feld den Fokus, die Leiste käme zurück und schluckte den Klick. */
   body:has(.frage-eingabe) .funktionsleiste { display: none; }
 }

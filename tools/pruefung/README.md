@@ -19,6 +19,10 @@ node tools/pruefung/ansehen.mjs                        # alle Ansichten, oder z.
   das Glas mit reduzierter Transparenz nicht deckend wird, außerdem wenn die Werkzeugleiste am PC in einer Lage
   (oben, links, rechts, je mit Vollbild, bei 1366 und 1024 px) Skript oder Buch verdeckt (`leiste.mjs`, Bilder
   `leiste-<lage>-voll.png`).
+- `node tools/pruefung/andocken.mjs`: Menü nach dem Markieren (Art Lernkarte) am Handy 390/320 px mit nachgestellter
+  Tastatur, am PC mit der Pille oben/links/rechts/Vollbild und im Pin-Fenster. Prüft: Menü ganz sichtbar, Stelle frei,
+  nach 2000 px Scrollen am selben Ort, Fokus im Frage-Feld, kein seitliches Überlaufen, „Anlegen“ beim ersten Klick.
+  Bilder `andocken-<fall>-<hell|dunkel>.png`, Ergebnis `andocken.json`, Exit-Code 1 bei einem Fehler.
 - Umgebung: `DATEN`, `AUS`, `URL`, `PLAYWRIGHT` (Pfad zum Paket, falls nicht auflösbar), `AXE` (Pfad zu
   `axe.min.js`; ohne die Datei läuft keine WCAG-Prüfung, axe-core ist bewusst keine Abhängigkeit).
 - Fallen: `npm run dev -- --port …` reicht die Schalter nicht an Vite weiter (leere Seite, 404 auf `/`), darum

@@ -2,19 +2,10 @@
 // Wege als Symbole, ohne „…“ (Nils 2026-11-15: wiedererkennen geht schneller als lesen). Gleich im Skript (Sammeln.tsx),
 // im eigenen Notizbuch (Buch.tsx) und in der Mitschrift; welche Wege es gibt, gibt der Ort vor. Seit Markieren aufgeteilt
 // ist (Nils 2026-12-04) zeigt ein neues Rechteck nur Name, „?“ und Baustein; Lernkarte und Kopieren sind eigene Arten in
-// der Werkzeugleiste. Eine angetippte Markierung zeigt weiter alle Wege.
-import { type CSSProperties } from 'react'
-import { liesBausteinText, type Bereich, type Marke } from '@rl/kern'
+// der Werkzeugleiste. Eine angetippte Markierung zeigt weiter alle Wege. Wo das Menü steht, regelt AndockMenue.tsx
+// (am Daumenmenü bzw. an der Werkzeugpille, Nils 2026-12-17).
+import { liesBausteinText, type Marke } from '@rl/kern'
 import { Symbol, geheZu, mitFinger } from '@rl/oberflaeche'
-
-/**
- * Lage des Menüs auf der Seite: unter dem Finger, wo das Rechteck losgelassen wurde; bei einer angetippten Markierung
- * unter ihr. 300 px breit, nie über den Rand der Seite.
- */
-export function schwebeLage(b: Bereich, punkt?: { x: number; y: number }): CSSProperties {
-  if (punkt) return { left: `max(8px, min(${punkt.x - 150}px, calc(100% - 308px)))`, top: punkt.y + 12 }
-  return { left: `max(8px, min(calc(${(b.x + b.b / 2) * 100}% - 150px), calc(100% - 308px)))`, top: `calc(${(b.y + b.h) * 100}% + 8px)` }
-}
 
 /** Zur ersten Karte einer Markierung, falls sie eine hat */
 export function karteVon(m: Marke | undefined): (() => void) | undefined {
