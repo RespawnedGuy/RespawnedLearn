@@ -33,43 +33,10 @@ export function rueckung(el: { oben: number; unten: number }, sicht: { oben: num
   return Math.min(zuTief, el.oben - (sicht.oben + rand))
 }
 
-function scrollVorfahr(el: HTMLElement): HTMLElement | null {
+export function scrollVorfahr(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const y = getComputedStyle(p).overflowY
     if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
   }
   return null
-}
-
-/**
- * Hält ein schwebendes Menü mit Eingabefeld über der Bildschirmtastatur: beim Öffnen, wenn die Tastatur aufgeht und
- * wenn das Menü wächst (z. B. der KI-Vorschlag kommt nach). Gerückt wird der scrollende Inhalt darunter, nicht das Menü.
- * Liefert eine Funktion zum Aufräumen; taugt so direkt als Ref (React 19).
- */
-export function haltSichtbar(el: HTMLElement | null): () => void {
-  if (!el) return () => {}
-  const vv = window.visualViewport
-  const pruefe = () => {
-    const r = el.getBoundingClientRect()
-    const oben = vv ? vv.offsetTop : 0
-    let unten = oben + (vv ? vv.height : window.innerHeight)
-    // Was unten fest sitzt (Funktionsleiste am Handy), deckt ebenfalls zu
-    for (const f of document.querySelectorAll<HTMLElement>('.funktionsleiste')) {
-      const fr = f.getBoundingClientRect()
-      if (fr.height > 0 && getComputedStyle(f).position === 'fixed') unten = Math.min(unten, fr.top)
-    }
-    const d = rueckung({ oben: r.top, unten: r.bottom }, { oben, unten })
-    if (d === 0) return
-    const p = scrollVorfahr(el)
-    if (p) p.scrollTop += d
-    else window.scrollBy(0, d)
-  }
-  pruefe()
-  vv?.addEventListener('resize', pruefe)
-  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pruefe)
-  ro?.observe(el)
-  return () => {
-    vv?.removeEventListener('resize', pruefe)
-    ro?.disconnect()
-  }
 }

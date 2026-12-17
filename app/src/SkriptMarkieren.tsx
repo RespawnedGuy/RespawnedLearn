@@ -3,12 +3,13 @@
 // und das Fenster einer angepinnten Seite (Lernen 1.15) genau gleich markieren (Nils' Grundsatz: gleiche Bedienung).
 import { useEffect, useState, type ReactNode } from 'react'
 import { eingabeVon, kurzId, liesBausteinText, liesMarken, markeAn, pfade, sichtbareMarken, type Bereich, type Eintrag, type Farbe, type Marke } from '@rl/kern'
-import { ausschnitt, haltSichtbar, markierArt, melde, useDaten, type SeitenTreffer, type Werkzeug } from '@rl/oberflaeche'
+import { ausschnitt, markierArt, melde, useDaten, type SeitenTreffer, type Werkzeug } from '@rl/oberflaeche'
 import { karteAusStelle, korrigiereFrage, setzeBereich } from './wissen'
 import { frageVorschlagen, korrigiere } from './ki'
 import { Inhalt } from './Inhalt'
 import { ErklaerFenster } from './Erklaeren'
-import { BausteinMenue, karteVon, schwebeLage } from './BausteinMenue'
+import { BausteinMenue, karteVon } from './BausteinMenue'
+import { AndockMenue, andockSchluessel } from './AndockMenue'
 import { MarkeRahmen, type Uebernahme } from './MarkeRahmen'
 import { loescheMarkierungMitMeldung } from './loeschen'
 import { useEntfLoescht } from './entf'
@@ -166,7 +167,8 @@ export function useSkriptMarkieren({
           />
         )}
         {!auswahl.marke && <div className="auswahl" style={{ left: `${auswahl.bereich.x * 100}%`, top: `${auswahl.bereich.y * 100}%`, width: `${auswahl.bereich.b * 100}%`, height: `${auswahl.bereich.h * 100}%` }} />}
-        <div className="schwebe" style={schwebeLage(auswahl.bereich, auswahl.punkt)} ref={haltSichtbar}>
+        {/* neue Stelle oder andere Markierung: neu andocken und freirücken; beim Verschieben derselben bleibt es stehen */}
+        <AndockMenue key={andockSchluessel(auswahl)} bereich={auswahl.bereich}>
           {modus === 'wahl' && (
             <BausteinMenue
               name={name}
@@ -211,7 +213,7 @@ export function useSkriptMarkieren({
               </div>
             </>
           )}
-        </div>
+        </AndockMenue>
       </>
     ) : null
 

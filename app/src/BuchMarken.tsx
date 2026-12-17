@@ -2,8 +2,9 @@
 // stehen in `lernen/markierungen/<buch-id>.md`, die Maße in Seitenbreiten, damit sie beim Wachsen der Seite stehen bleiben.
 import { useState } from 'react'
 import { SEITE_BREITE, ausSeitenbreiten, eingabeVon, inSeitenbreiten, kurzId, liesBausteinText, liesMarken, pfade, sichtbareMarken, type Bereich, type Eintrag, type Farbe, type Marke } from '@rl/kern'
-import { haltSichtbar, markierArt, melde, useDaten, type Speicher } from '@rl/oberflaeche'
-import { BausteinMenue, karteVon, schwebeLage } from './BausteinMenue'
+import { markierArt, melde, useDaten, type Speicher } from '@rl/oberflaeche'
+import { BausteinMenue, karteVon } from './BausteinMenue'
+import { AndockMenue } from './AndockMenue'
 import { karteAusStelle, setzeBereich } from './wissen'
 import { MarkeRahmen, type Uebernahme } from './MarkeRahmen'
 import { useAblage } from './ablage'
@@ -130,12 +131,7 @@ function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Ein
   return (
     <>
       {!alt && <div className="auswahl" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.b * 100}%`, height: `${b.h * 100}%` }} />}
-      <div
-        className="schwebe"
-        style={schwebeLage(b, auswahl.punkt)}
-        ref={haltSichtbar}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
+      <AndockMenue bereich={b} onPointerDown={(e) => e.stopPropagation()}>
         {karte === null ? (
           <BausteinMenue
             name={name}
@@ -173,7 +169,7 @@ function Menue({ buch, nr, format, farbe, auswahl, onZu, speicher }: { buch: Ein
             </div>
           </>
         )}
-      </div>
+      </AndockMenue>
     </>
   )
 }
